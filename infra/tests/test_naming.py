@@ -21,6 +21,11 @@ NAME_PROPERTIES: dict[str, str | None] = {
     "AWS::CE::AnomalySubscription": "SubscriptionName",
     "AWS::Budgets::Budget": "Budget.BudgetName",
     "AWS::DynamoDB::Table": "TableName",
+    "AWS::DynamoDB::GlobalTable": "TableName",
+    "AWS::Cognito::UserPool": "UserPoolName",
+    "AWS::Cognito::UserPoolClient": "ClientName",
+    "AWS::ApiGatewayV2::Api": "Name",
+    "AWS::ApiGatewayV2::Authorizer": "Name",
     "AWS::S3::Bucket": "BucketName",
     "AWS::SSM::Parameter": "Name",
     "AWS::CloudFront::Function": "Name",
@@ -36,6 +41,14 @@ NAME_PROPERTIES: dict[str, str | None] = {
     "AWS::IAM::OIDCProvider": None,
     "AWS::Lambda::Permission": None,
     "AWS::CDK::Metadata": None,
+    "AWS::Cognito::UserPoolGroup": None,  # named admin, user, guest: the role in the token
+    "AWS::Cognito::UserPoolDomain": None,  # named by its domain, auth.tiagosr.pt
+    "AWS::Cognito::ManagedLoginBranding": None,
+    "AWS::ApiGatewayV2::DomainName": None,  # named by its domain, api.tiagosr.pt
+    "AWS::ApiGatewayV2::ApiMapping": None,
+    "AWS::ApiGatewayV2::Stage": None,  # $default, which the kill switch looks for
+    "AWS::ApiGatewayV2::Route": None,
+    "AWS::ApiGatewayV2::Integration": None,
 }
 
 
@@ -100,7 +113,7 @@ def test_named_resources_follow_pattern(
                 continue
             name = _get(props, path)
             assert isinstance(name, str), f"{logical_id} has no fixed {path}"
-            name = name.removeprefix("/aws/lambda/")
+            name = name.removeprefix("/aws/lambda/").removeprefix("/aws/apigateway/")
             assert NAME_RE.match(name), f"{logical_id}: {name!r} breaks the naming pattern"
             assert name.replace("-", "_").startswith(prefix), f"{logical_id}: wrong region hash"
 

@@ -50,6 +50,24 @@ detect_context() {
   if [[ -n "$monitor" && "$monitor" != "None" ]]; then
     printf -- '-c anomalyMonitorArn=%s ' "$monitor"
   fi
+  # Google sign-in is set up outside CloudFormation (scripts/google-idp.sh); offer it to the
+  # dashboard client once it exists.
+  local pool
+  pool=$(user_pool_id "$account" 2>/dev/null || true)
+  if [[ -n "$pool" ]] && aws cognito-idp describe-identity-provider --region "$PRIMARY_REGION" \
+      --user-pool-id "$pool" --provider-name Google >/dev/null 2>&1; then
+    printf -- '-c googleIdp=true '
+  fi
+}
+
+# Prints the id of the portal's Cognito user pool, or fails if it is not deployed yet.
+user_pool_id() {
+  local name id
+  name=$(resource_name "$1" "$PRIMARY_REGION" auth users)
+  id=$(aws cognito-idp list-user-pools --region "$PRIMARY_REGION" --max-results 60 \
+    --query "UserPools[?Name=='$name'].Id | [0]" --output text)
+  [[ -n "$id" && "$id" != "None" ]] || die "user pool $name not found: deploy the Auth stack first"
+  printf '%s' "$id"
 }
 
 cdk() {

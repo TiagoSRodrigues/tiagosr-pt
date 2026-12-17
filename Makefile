@@ -3,7 +3,12 @@ SHELL := /bin/bash
 export CDK_DISABLE_CLI_TELEMETRY := 1
 SYNTH_ACCOUNT ?= 123456789012
 
-.PHONY: help install dev tokens build fmt lint typecheck test e2e lighthouse synth check audit diff deploy publish bootstrap api-status cost
+# The local API: STAGE=local turns on mock sign-in (POST /local/login) and DynamoDB Local.
+LOCAL_API_ENV := STAGE=local LOCAL_JWT_SECRET=local-dev-only USERS_TABLE=users \
+	SETTINGS_TABLE=settings DYNAMODB_ENDPOINT=http://127.0.0.1:8001 AWS_REGION=eu-south-2 \
+	AWS_ACCESS_KEY_ID=local AWS_SECRET_ACCESS_KEY=local
+
+.PHONY: help install dev db db-stop api make-admin tokens build fmt lint typecheck test e2e lighthouse synth check audit diff deploy publish bootstrap api-status cost
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -14,6 +19,19 @@ install: ## Install Python (uv) and Node (pnpm) dependencies from the lockfiles
 
 dev: ## Run the landing page locally on http://localhost:4321
 	pnpm --filter @tiagosr/landing dev
+
+db: ## Start DynamoDB Local in Docker (port 8001), for `make api`
+	docker compose -f local/docker-compose.yml up -d --wait
+
+db-stop: ## Stop DynamoDB Local (its data is in memory and goes with it)
+	docker compose -f local/docker-compose.yml down
+
+api: ## Run the API locally on http://localhost:8000 (docs at /docs); needs `make db`
+	cd backend && $(LOCAL_API_ENV) uv run --frozen python -m portal.local_seed
+	cd backend && $(LOCAL_API_ENV) uv run --frozen uvicorn portal.local:app --reload --port 8000
+
+make-admin: ## Make the person with EMAIL an admin in AWS, e.g. make make-admin EMAIL=me@example.com
+	scripts/make-admin.sh "$(EMAIL)"
 
 tokens: ## Regenerate the design tokens after editing design-tokens/src/source.ts
 	pnpm tokens

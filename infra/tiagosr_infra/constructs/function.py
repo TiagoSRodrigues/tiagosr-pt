@@ -30,7 +30,8 @@ class StandardFunction(Construct):
         construct_id: str,
         *,
         name: str,
-        code_path: str,
+        code_path: str | None = None,
+        code: lambda_.Code | None = None,
         handler: str,
         description: str,
         environment: Mapping[str, str] | None = None,
@@ -38,6 +39,8 @@ class StandardFunction(Construct):
         memory_size: int = 256,
         reserved_concurrency: int | None = None,
     ) -> None:
+        if (code is None) == (code_path is None):
+            raise ValueError("pass exactly one of code or code_path")
         super().__init__(scope, construct_id)
         stack = Stack.of(self)
         if not isinstance(stack, TiagosrStack):
@@ -67,7 +70,7 @@ class StandardFunction(Construct):
             description=description,
             runtime=RUNTIME,
             architecture=lambda_.Architecture.ARM_64,
-            code=lambda_.Code.from_asset(code_path),
+            code=code if code is not None else lambda_.Code.from_asset(_required(code_path)),
             handler=handler,
             role=self.role,
             log_group=self.log_group,
@@ -84,3 +87,9 @@ class StandardFunction(Construct):
                 "moving to a newer runtime is a deliberate, tested upgrade.",
             )
         )
+
+
+def _required(value: str | None) -> str:
+    if value is None:
+        raise ValueError("code_path is required")
+    return value

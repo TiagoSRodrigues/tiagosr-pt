@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-import boto3
 import pytest
 from fastapi.testclient import TestClient
 from helpers import SECRET
@@ -29,25 +28,9 @@ def _clear_caches() -> None:
 
 
 def create_tables() -> None:
-    ddb = boto3.client("dynamodb", region_name="eu-south-2")
-    ddb.create_table(
-        TableName="users",
-        KeySchema=[{"AttributeName": "userId", "KeyType": "HASH"}],
-        AttributeDefinitions=[{"AttributeName": "userId", "AttributeType": "S"}],
-        BillingMode="PAY_PER_REQUEST",
-    )
-    ddb.create_table(
-        TableName="settings",
-        KeySchema=[
-            {"AttributeName": "scope", "KeyType": "HASH"},
-            {"AttributeName": "key", "KeyType": "RANGE"},
-        ],
-        AttributeDefinitions=[
-            {"AttributeName": "scope", "AttributeType": "S"},
-            {"AttributeName": "key", "AttributeType": "S"},
-        ],
-        BillingMode="PAY_PER_REQUEST",
-    )
+    from portal.local_seed import create_tables as create
+
+    create()
 
 
 @pytest.fixture
@@ -64,19 +47,9 @@ def aws(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 
 
 def seed_users() -> None:
-    from portal.core import users
-    from portal.local import SEED_USERS
+    from portal.local_seed import seed_users as seed
 
-    for role, (user_id, name) in SEED_USERS.items():
-        users.create_user(
-            users.UserProfile(
-                user_id=user_id,
-                email=f"{role}@example.com",
-                display_name=name,
-                role=role,
-                created_at=users.now(),
-            )
-        )
+    seed()
 
 
 @pytest.fixture

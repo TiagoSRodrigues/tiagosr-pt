@@ -1,0 +1,8 @@
+# Local AWS stand-ins for `make api`. Start with `make db`, stop with `make db-stop`.
+# Data stays in memory: every restart begins from the seed in backend/portal/local_seed.py.
+services:
+  dynamodb:
+    image: amazon/dynamodb-local:3.3.2
+    command: ['-jar', 'DynamoDBLocal.jar', '-inMemory', '-sharedDb']
+    ports:
+      - '127.0.0.1:8001:8000'

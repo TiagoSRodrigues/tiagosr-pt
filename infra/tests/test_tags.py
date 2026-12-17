@@ -22,6 +22,14 @@ UNTAGGABLE = {
     "AWS::IAM::Policy",
     "AWS::Lambda::Permission",
     "AWS::CDK::Metadata",
+    "AWS::Cognito::UserPoolGroup",
+    "AWS::Cognito::UserPoolClient",
+    "AWS::Cognito::UserPoolDomain",
+    "AWS::Cognito::ManagedLoginBranding",
+    "AWS::ApiGatewayV2::ApiMapping",
+    "AWS::ApiGatewayV2::Route",
+    "AWS::ApiGatewayV2::Integration",
+    "AWS::ApiGatewayV2::Authorizer",
 }
 
 EXPECTED = {
@@ -34,11 +42,20 @@ EXPECTED = {
     "AutoShutdown": "false",
     "Patch": "scheduled",
 }
-STACK_COMPONENT = {"Ops": "backend", "Cert": "frontend", "Web": "frontend"}
+STACK_COMPONENT = {
+    "Ops": "backend",
+    "Cert": "frontend",
+    "Web": "frontend",
+    "Data": "database",
+    "Auth": "auth",
+    "Api": "api",
+}
 
 
 def _tags(props: dict[str, Any]) -> dict[str, str]:
-    raw = props.get("Tags", props.get("ResourceTags"))
+    if "Replicas" in props:  # DynamoDB TableV2: tags live on each replica
+        props = props["Replicas"][0]
+    raw = props.get("Tags", props.get("ResourceTags", props.get("UserPoolTags")))
     if isinstance(raw, dict):
         return dict(raw)
     return {t["Key"]: t["Value"] for t in raw or []}

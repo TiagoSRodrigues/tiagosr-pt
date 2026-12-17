@@ -66,13 +66,65 @@ output (something like `d111111abcdef8.cloudfront.net`):
 
 `https://tiagosr.pt` then serves the page; `www` redirects to the apex.
 
-## 5. Hand over to CI
+## 5. Data, sign-in and API
+
+Needs the landing page live first: Cognito only accepts `auth.tiagosr.pt` once
+`tiagosr.pt` itself resolves.
+
+```bash
+scripts/deploy.sh Data   # users and settings tables, files bucket
+scripts/deploy.sh Auth   # user pool, groups, triggers, auth.tiagosr.pt (up to 1 hour)
+scripts/deploy.sh Api    # api.tiagosr.pt certificate, HTTP API, functions
+```
+
+Cloudflare records, all **DNS only** (grey cloud):
+
+| Type  | Name                          | Target                                                                  |
+| ----- | ----------------------------- | ----------------------------------------------------------------------- |
+| CNAME | `auth`                        | the `SignInDomainTarget` output of the Auth stack (a CloudFront domain) |
+| CNAME | the `_…api` validation record | shown in ACM (eu-south-2) while the Api deploy waits                    |
+| CNAME | `api`                         | the `ApiDomainTarget` output of the Api stack                           |
+
+The Api deploy waits for its certificate, like step 3: add the validation record while it
+waits.
+
+Then sign up on the dashboard (or, until Phase 2c, on the Managed Login page:
+`https://auth.tiagosr.pt/signup?client_id=<DashboardClientId>&response_type=code&redirect_uri=https://app.tiagosr.pt/auth/callback`)
+and make yourself admin:
+
+```bash
+make make-admin EMAIL=<your e-mail>
+```
+
+New people start as `guest` (read-only) until you change the default on the admin page.
+
+### Google sign-in (optional)
+
+1. Google Cloud console, APIs and services, Credentials: create an **OAuth client ID** of
+   type _Web application_. Authorised JavaScript origin `https://auth.tiagosr.pt`;
+   authorised redirect URI `https://auth.tiagosr.pt/oauth2/idpresponse`.
+2. Store it in SSM (eu-south-2); the secret never goes into git or a template:
+
+   ```bash
+   aws ssm put-parameter --region eu-south-2 --type String \
+     --name "$(scripts/name.sh param google-client-id)" --value '<client id>'
+   aws ssm put-parameter --region eu-south-2 --type SecureString \
+     --name "$(scripts/name.sh param google-client-secret)" --value '<client secret>'
+   ```
+
+3. `scripts/google-idp.sh`, then `scripts/deploy.sh Auth` (it detects Google and shows the
+   button).
+4. For CI deploys, add `-c googleIdp=true` to the repository variable `CDK_EXTRA_CONTEXT`,
+   or the next CI deploy hides the Google button again.
+
+## 6. Hand over to CI
 
 Set the repository variable `DEPLOY_ENABLED` = `true`. From now on every merge to `main`
 deploys all stacks after your approval of the `prod` environment.
 
 ## Check
 
-- `make api-status` answers that no API exists yet (until Phase 2).
+- `make api-status` shows the API with rate 20 and burst 40.
+- `curl -i https://api.tiagosr.pt/v1/me` answers 401: nothing is reachable without signing in.
 - AWS Budgets shows two budgets, `..._ops_budget` (3.15 USD) and
   `..._ops_budget-killswitch` (10.50 USD).

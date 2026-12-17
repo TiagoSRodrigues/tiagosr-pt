@@ -19,12 +19,7 @@ from .apps.me.router import router as me_router
 from .core.app import create_app
 from .core.config import get_config
 from .core.errors import NotFound
-
-SEED_USERS = {
-    "admin": ("00000000-0000-4000-8000-000000000001", "Tiago (admin)"),
-    "user": ("00000000-0000-4000-8000-000000000002", "Ana (user)"),
-    "guest": ("00000000-0000-4000-8000-000000000003", "Guest"),
-}
+from .local_seed import SEED_USERS
 
 
 def local_token(role: str, *, secret: str, ttl: int = 3600) -> str:
