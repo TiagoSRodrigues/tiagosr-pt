@@ -18,6 +18,13 @@ from ...core.errors import Problem
 API = "https://api.themoviedb.org/3"
 TIMEOUT_SECONDS = 4
 MediaType = Literal["movie", "tv"]
+# Every URL this module calls, fixed: no part of a request URL comes from the caller but the
+# url-encoded query string.
+SEARCH_URLS: dict[MediaType | None, str] = {
+    "movie": f"{API}/search/movie",
+    "tv": f"{API}/search/tv",
+    None: f"{API}/search/multi",
+}
 
 
 class TitleSearchResult(BaseModel):
@@ -36,10 +43,10 @@ class Unavailable(Problem):
         super().__init__(503, detail)
 
 
-def _get(path: str, params: dict[str, str], api_key: str) -> dict[str, Any]:
+def _get(url: str, params: dict[str, str], api_key: str) -> dict[str, Any]:
     query = urllib.parse.urlencode(params)
     request = urllib.request.Request(  # noqa: S310 - fixed https host
-        f"{API}{path}?{query}",
+        f"{url}?{query}",
         headers={"Authorization": f"Bearer {api_key}", "Accept": "application/json"},
     )
     try:
@@ -55,8 +62,7 @@ def _year(date: str | None) -> int | None:
 
 
 def search(query: str, media_type: MediaType | None, api_key: str) -> list[TitleSearchResult]:
-    path = f"/search/{media_type}" if media_type else "/search/multi"
-    data = _get(path, {"query": query, "include_adult": "false"}, api_key)
+    data = _get(SEARCH_URLS[media_type], {"query": query, "include_adult": "false"}, api_key)
     results: list[TitleSearchResult] = []
     for item in data.get("results", [])[:20]:
         kind = media_type or item.get("media_type")
