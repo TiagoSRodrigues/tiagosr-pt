@@ -20,13 +20,13 @@ describe('createClient', () => {
       getToken: () => 't0k',
       fetch,
     });
-    await client.request('POST', '/v1/x', { body: { a: 1 }, idempotencyKey: 'key-12345678' });
+    await client.request('POST', '/v1/x', { body: { a: 1 }, idempotencyKey: 'a'.repeat(16) });
     const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('https://api.example.test/v1/x');
     expect(init.headers).toMatchObject({
       authorization: 'Bearer t0k',
       'content-type': 'application/json',
-      'idempotency-key': 'key-12345678',
+      'idempotency-key': 'a'.repeat(16),
     });
     expect(init.body).toBe('{"a":1}');
   });
