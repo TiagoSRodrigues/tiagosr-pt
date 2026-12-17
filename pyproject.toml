@@ -1,0 +1,53 @@
+[project]
+name = "tiagosr-pt"
+version = "0.0.0"
+description = "tiagosr.pt personal portal (uv workspace root)"
+requires-python = ">=3.13,<3.14"
+dependencies = []
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["infra"]
+
+[tool.uv.sources]
+tiagosr-infra = { workspace = true }
+
+[dependency-groups]
+dev = [
+  "tiagosr-infra",
+  "boto3>=1.45.3",
+  "boto3-stubs[apigatewayv2,sns]>=1.45.2",
+  "mypy>=2.5.0",
+  "pytest>=9.2.0",
+  "ruff>=0.17.8",
+]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+extend-exclude = ["cdk.out"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "N", "PT"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+files = ["infra"]
+exclude = ["cdk\\.out"]
+explicit_package_bases = true
+mypy_path = "infra:infra/functions"
+
+[[tool.mypy.overrides]]
+module = ["cdk_nag.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["infra/tests"]
+pythonpath = ["infra", "infra/functions"]
+addopts = "-ra --strict-markers"

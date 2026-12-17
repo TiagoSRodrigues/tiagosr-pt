@@ -1,0 +1,15 @@
+{
+  "name": "tiagosr-pt",
+  "private": true,
+  "description": "Node tooling for tiagosr.pt (CDK CLI now; frontend workspaces from Phase 1)",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "cdk": "cdk"
+  },
+  "devDependencies": {
+    "aws-cdk": "2.1151.0"
+  }
+}
