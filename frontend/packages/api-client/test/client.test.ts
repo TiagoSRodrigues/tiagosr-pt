@@ -77,10 +77,10 @@ describe('lists', () => {
     const fetch = fakeFetch(200, {});
     const client = createClient({ baseUrl: '', getToken: () => 'x', fetch });
     await client.movies.share('l/1', 'u 2', 'editor');
-    await client.movies.addEntry('l1', { title: 'Dune' }, 'key-12345678');
+    await client.movies.addEntry('l1', { title: 'Dune' }, 'a'.repeat(16));
     const calls = fetch.mock.calls as unknown as [string, RequestInit][];
     expect(calls[0]?.[0]).toBe('/v1/movies/lists/l%2F1/members/u%202');
-    expect(calls[1]?.[1].headers).toMatchObject({ 'idempotency-key': 'key-12345678' });
+    expect(calls[1]?.[1].headers).toMatchObject({ 'idempotency-key': 'a'.repeat(16) });
     expect(calls[1]?.[1].body).toBe('{"data":{"title":"Dune"}}');
   });
 });
