@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  CDK_DISABLE_CLI_TELEMETRY: "1"
+  CDK_DISABLE_CLI_TELEMETRY: '1'
 
 jobs:
   deploy:
@@ -55,3 +55,12 @@ jobs:
         run: >-
           pnpm exec cdk deploy --all --require-approval never --progress events
           ${{ vars.CDK_EXTRA_CONTEXT }}
+      - name: Build the landing page
+        run: pnpm --filter @tiagosr/landing build
+      - name: Publish the landing page
+        run: scripts/publish-site.sh landing
+      - name: Smoke test
+        run: |
+          status=$(curl -s -o /dev/null -w '%{http_code}' https://tiagosr.pt/)
+          echo "tiagosr.pt answered $status"
+          [ "$status" = 200 ] || echo "::warning::tiagosr.pt did not answer 200 (is the Cloudflare record in place?)"

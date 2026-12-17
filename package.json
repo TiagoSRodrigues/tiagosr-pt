@@ -1,15 +1,30 @@
 {
   "name": "tiagosr-pt",
   "private": true,
-  "description": "Node tooling for tiagosr.pt (CDK CLI now; frontend workspaces from Phase 1)",
+  "description": "tiagosr.pt Node workspace: CDK CLI and the frontend",
   "packageManager": "pnpm@12.29.0",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "cdk": "cdk"
+    "cdk": "cdk",
+    "tokens": "pnpm --filter @tiagosr/design-tokens generate",
+    "build": "pnpm -r --filter \"./frontend/**\" build",
+    "lint": "prettier --check . && eslint .",
+    "format": "prettier --write .",
+    "typecheck": "pnpm -r --filter \"./frontend/**\" typecheck",
+    "test": "pnpm -r --filter \"./frontend/**\" test",
+    "e2e": "pnpm --filter @tiagosr/landing e2e"
   },
   "devDependencies": {
-    "aws-cdk": "2.1151.0"
-  }
+    "aws-cdk": "2.1151.0",
+    "eslint": "10.17.0",
+    "eslint-plugin-astro": "3.2.3",
+    "prettier": "3.10.3",
+    "prettier-plugin-astro": "1.1.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "@types/node": "26.6.12"
+  },
+  "type": "module"
 }

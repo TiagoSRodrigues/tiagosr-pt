@@ -1,38 +1,34 @@
 {
-  $schema: "https://docs.renovatebot.com/renovate-schema.json",
-  extends: [
-    "config:recommended",
-    "helpers:pinGitHubActionDigestsToSemver",
-    ":dependencyDashboard",
-  ],
-  timezone: "Europe/Lisbon",
-  labels: ["dependencies"],
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: ['config:recommended', 'helpers:pinGitHubActionDigestsToSemver', ':dependencyDashboard'],
+  timezone: 'Europe/Lisbon',
+  labels: ['dependencies'],
   // Give new releases time to be pulled if they turn out bad or malicious.
-  minimumReleaseAge: "3 days",
+  minimumReleaseAge: '3 days',
   // Renovate merges only after CI passes on its branch (not GitHub auto-merge, which would
   // merge at once if no checks were required).
   platformAutomerge: false,
   vulnerabilityAlerts: {
     enabled: true,
-    labels: ["security"],
+    labels: ['security'],
     minimumReleaseAge: null,
   },
   osvVulnerabilityAlerts: true,
   lockFileMaintenance: {
     enabled: true,
-    schedule: ["before 6am on the first day of the month"],
+    schedule: ['before 6am on the first day of the month'],
   },
   packageRules: [
     {
-      description: "Patch updates (and action digests) merge on their own once CI is green",
-      matchUpdateTypes: ["patch", "pin", "digest"],
+      description: 'Patch updates (and action digests) merge on their own once CI is green',
+      matchUpdateTypes: ['patch', 'pin', 'digest'],
       automerge: true,
     },
     {
       description: "Minor and major updates wait for Tiago's review, grouped once a week",
-      matchUpdateTypes: ["minor", "major"],
-      groupName: "weekly minor and major updates",
-      schedule: ["before 6am on monday"],
+      matchUpdateTypes: ['minor', 'major'],
+      groupName: 'weekly minor and major updates',
+      schedule: ['before 6am on monday'],
       automerge: false,
     },
   ],

@@ -27,9 +27,10 @@ depends on.
 | `Auth` | eu-south-2 | auth | Cognito user pool, Managed Login | 2 |
 | `Data` | eu-south-2 | database | tables, files bucket | 2 |
 | `Api` | eu-south-2 | api | HTTP API, Lambdas, api.tiagosr.pt certificate | 2 |
-| `Web` | eu-south-2 | frontend | site buckets, CloudFront | 1 |
+| `Web` | eu-south-2 | frontend | site bucket, CloudFront for tiagosr.pt (app.tiagosr.pt in Phase 2) | 1 |
 
-Order: `Ops` and `Cert` first, then `Auth` and `Data`, then `Api`, then `Web`.
+Order: `Ops` and `Cert` first, then `Auth` and `Data`, then `Api`, then `Web`. `Web` reads the
+us-east-1 certificate ARN through a native cross-region reference (`Fn::GetStackOutput`).
 
 ## Context values
 

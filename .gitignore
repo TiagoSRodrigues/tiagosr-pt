@@ -29,3 +29,6 @@ local/data/
 !.vscode/extensions.json
 .DS_Store
 .audit-requirements.txt
+.lighthouseci/
+test-results/
+playwright-report/

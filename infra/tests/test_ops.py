@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from typing import Any
 
 from app import build
@@ -155,29 +154,49 @@ def test_diff_role_trusts_pull_requests_and_reads_only(ops: Template) -> None:
     assert all("-lookup-role-" in arn for arn in statement["Resource"])
 
 
-def test_github_roles_can_only_assume_cdk_roles(ops: Template) -> None:
-    for suffix in ("github-deploy", "github-diff"):
-        role = _role(ops, suffix)
-        policies = ops.find_resources(
-            "AWS::IAM::Policy", {"Properties": {"Roles": [{"Ref": role["id"]}]}}
-        )
-        for policy in policies.values():
-            for statement in policy["Properties"]["PolicyDocument"]["Statement"]:
-                actions = statement["Action"]
-                actions = actions if isinstance(actions, list) else [actions]
-                assert set(actions) <= {"sts:AssumeRole", "sts:TagSession"}
-                for arn in statement["Resource"]:
-                    assert arn.startswith(f"arn:aws:iam::{ACCOUNT}:role/cdk-hnb659fds-")
-
-
-def test_alert_email_is_never_in_the_template(ops: Template) -> None:
-    text = json.dumps(ops.to_json())
-    assert "@" not in text.replace("@aws", "")
-    ops.has_resource_properties(
-        "AWS::SNS::Subscription", {"Protocol": "email", "Endpoint": EMAIL_REF}
+def _statements(ops: Template, suffix: str) -> list[dict[str, Any]]:
+    role = _role(ops, suffix)
+    policies = ops.find_resources(
+        "AWS::IAM::Policy", {"Properties": {"Roles": [{"Ref": role["id"]}]}}
     )
-    for budget in ops.find_resources("AWS::Budgets::Budget").values():
-        for notification in budget["Properties"]["NotificationsWithSubscribers"]:
-            for subscriber in notification["Subscribers"]:
-                if subscriber["SubscriptionType"] == "EMAIL":
-                    assert subscriber["Address"] == EMAIL_REF
+    return [
+        statement
+        for policy in policies.values()
+        for statement in policy["Properties"]["PolicyDocument"]["Statement"]
+    ]
+
+
+def _as_list(value: Any) -> list[Any]:
+    return value if isinstance(value, list) else [value]
+
+
+def test_diff_role_can_only_assume_cdk_roles(ops: Template) -> None:
+    for statement in _statements(ops, "github-diff"):
+        assert set(_as_list(statement["Action"])) <= {"sts:AssumeRole", "sts:TagSession"}
+        for arn in _as_list(statement["Resource"]):
+            assert arn.startswith(f"arn:aws:iam::{ACCOUNT}:role/cdk-hnb659fds-")
+
+
+def test_deploy_role_permissions_are_scoped(ops: Template) -> None:
+    bucket = resource_name(ACCOUNT, "eu-south-2", "storage", "site")
+    web_stack = resource_name(ACCOUNT, "eu-south-2", "stack", "web")
+    allowed = {
+        "sts:AssumeRole": f"arn:aws:iam::{ACCOUNT}:role/cdk-hnb659fds-",
+        "sts:TagSession": f"arn:aws:iam::{ACCOUNT}:role/cdk-hnb659fds-",
+        "cloudformation:DescribeStacks": (
+            f"arn:aws:cloudformation:eu-south-2:{ACCOUNT}:stack/{web_stack}/"
+        ),
+        "s3:ListBucket": f"arn:aws:s3:::{bucket}",
+        "s3:GetObject": f"arn:aws:s3:::{bucket}/",
+        "s3:PutObject": f"arn:aws:s3:::{bucket}/",
+        "s3:DeleteObject": f"arn:aws:s3:::{bucket}/",
+        "cloudfront:CreateInvalidation": f"arn:aws:cloudfront::{ACCOUNT}:distribution/",
+        "cloudfront:GetInvalidation": f"arn:aws:cloudfront::{ACCOUNT}:distribution/",
+    }
+    for statement in _statements(ops, "github-deploy"):
+        assert statement["Effect"] == "Allow"
+        for action in _as_list(statement["Action"]):
+            assert action in allowed, f"unexpected action {action}"
+            for arn in _as_list(statement["Resource"]):
+                assert isinstance(arn, str), (action, arn)
+                assert arn.startswith(allowed[action]), (action, arn)

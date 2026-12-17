@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Any
 
 import aws_cdk as cdk
@@ -7,8 +9,13 @@ import pytest
 from app import build
 from aws_cdk.assertions import Template
 
+# Feature flags from cdk.json, so tests synthesize exactly what `cdk synth` does.
+FEATURE_FLAGS: dict[str, Any] = json.loads(
+    (Path(__file__).resolve().parents[1] / "cdk.json").read_text()
+)["context"]
 # Fake values: tests never touch a real account.
 CONTEXT: dict[str, Any] = {
+    **FEATURE_FLAGS,
     "account": "123456789012",
 }
 

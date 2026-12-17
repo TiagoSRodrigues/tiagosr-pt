@@ -1,0 +1,35 @@
+{
+  "name": "@tiagosr/landing",
+  "version": "0.0.0",
+  "private": true,
+  "description": "tiagosr.pt public landing page and portfolio (Astro, static, no client JavaScript but the theme toggle)",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "node scripts/serve.mjs",
+    "typecheck": "astro check",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "lighthouse": "lhci autorun"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "5.3.2",
+    "@tiagosr/design-tokens": "workspace:*",
+    "astro": "7.5.2",
+    "lucide-static": "1.94.0",
+    "simple-icons": "16.41.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@astrojs/sitemap": "3.7.8",
+    "@axe-core/playwright": "4.14.1",
+    "@lhci/cli": "0.17.0",
+    "@playwright/test": "1.66.0",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "26.6.12",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

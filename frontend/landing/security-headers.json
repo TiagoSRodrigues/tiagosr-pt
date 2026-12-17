@@ -1,0 +1,21 @@
+{
+  "$comment": "Response headers for tiagosr.pt. Read by the CDK web stack (CloudFront) and by scripts/serve.mjs (tests), so both serve the same policy.",
+  "contentSecurityPolicy": {
+    "default-src": ["'none'"],
+    "script-src": ["'self'"],
+    "style-src": ["'self'"],
+    "img-src": ["'self'"],
+    "font-src": ["'self'"],
+    "connect-src": ["'self'"],
+    "manifest-src": ["'self'"],
+    "base-uri": ["'none'"],
+    "form-action": ["'none'"],
+    "frame-ancestors": ["'none'"],
+    "upgrade-insecure-requests": []
+  },
+  "inlineScripts": ["frontend/packages/design-tokens/src/theme-init.js"],
+  "strictTransportSecurity": "max-age=63072000; includeSubDomains; preload",
+  "referrerPolicy": "strict-origin-when-cross-origin",
+  "permissionsPolicy": "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), interest-cohort=()",
+  "crossOriginOpenerPolicy": "same-origin"
+}

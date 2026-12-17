@@ -3,7 +3,7 @@ SHELL := /bin/bash
 export CDK_DISABLE_CLI_TELEMETRY := 1
 SYNTH_ACCOUNT ?= 123456789012
 
-.PHONY: help install fmt lint typecheck test synth check audit diff deploy bootstrap api-status cost
+.PHONY: help install dev tokens build fmt lint typecheck test e2e lighthouse synth check audit diff deploy publish bootstrap api-status cost
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -12,25 +12,45 @@ install: ## Install Python (uv) and Node (pnpm) dependencies from the lockfiles
 	uv sync --frozen
 	pnpm install --frozen-lockfile
 
+dev: ## Run the landing page locally on http://localhost:4321
+	pnpm --filter @tiagosr/landing dev
+
+tokens: ## Regenerate the design tokens after editing design-tokens/src/source.ts
+	pnpm tokens
+
+build: ## Build the landing page into frontend/landing/dist
+	pnpm --filter @tiagosr/landing build
+
 fmt: ## Format and auto-fix
 	uv run --frozen ruff format .
 	uv run --frozen ruff check --fix .
+	pnpm format
 
-lint: ## Lint (ruff, shellcheck)
+lint: ## Lint (ruff, shellcheck, prettier, eslint)
 	uv run --frozen ruff format --check .
 	uv run --frozen ruff check .
 	uvx --from shellcheck-py shellcheck -x -P scripts scripts/*.sh
+	pnpm --filter @tiagosr/design-tokens build
+	pnpm lint
 
-typecheck: ## Type check (mypy strict)
+typecheck: ## Type check (mypy strict, tsc, astro check)
 	uv run --frozen mypy
+	pnpm typecheck
 
-test: ## Unit and CDK assertion tests
+test: ## Unit tests: CDK assertions, tokens and contrast, headers
 	uv run --frozen pytest
+	pnpm test
+
+e2e: build ## Playwright against the built site (CSP, axe, theme). Set CHROME_PATH to use a local Chrome
+	pnpm e2e
+
+lighthouse: build ## Lighthouse CI against the built site
+	pnpm --filter @tiagosr/landing lighthouse
 
 synth: ## Synthesize all stacks offline with a fake account, running cdk-nag
 	cd infra && pnpm exec cdk synth --quiet -c account=$(SYNTH_ACCOUNT)
 
-check: lint typecheck test synth ## Everything CI runs, except the audits
+check: lint typecheck test synth ## Lint, types, unit tests and synth (CI also runs e2e and audits)
 
 audit: ## Known-vulnerability scan of the locked dependencies
 	uv export --frozen --no-emit-workspace --no-hashes --format requirements-txt > .audit-requirements.txt
@@ -45,6 +65,9 @@ bootstrap: ## One-time AWS setup and first ops deploy (docs/runbooks/first-deplo
 
 deploy: ## Deploy from this machine (asks for confirmation)
 	scripts/deploy.sh
+
+publish: build ## Upload the built landing page and refresh CloudFront (needs AWS credentials)
+	scripts/publish-site.sh landing
 
 api-status: ## Show the API kill switch state
 	scripts/api-switch.sh status

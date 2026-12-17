@@ -1,0 +1,9 @@
+packages:
+  - frontend/landing
+  - frontend/packages/*
+
+allowBuilds:
+  esbuild: true
+
+minimumReleaseAgeExclude:
+  - lucide-static@1.94.0

@@ -28,6 +28,8 @@ class CertStack(TiagosrStack):
             component="frontend",
             region=settings.global_region,
             description="tiagosr.pt: us-east-1 certificate for the sites and sign-in domain",
+            # The web stack (eu-south-2) reads the certificate ARN across regions.
+            cross_region_references=True,
             **kwargs,
         )
         cert_name = self._name("cert", "site")
