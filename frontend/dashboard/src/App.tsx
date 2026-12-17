@@ -1,8 +1,12 @@
 import type { Role } from '@tiagosr/api-client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 
+import { ListPage } from './apps/lists/ListPage.tsx';
+import { ListsPage } from './apps/lists/ListsPage.tsx';
+import { SuggestionsPage } from './apps/lists/SuggestionsPage.tsx';
+import { moviesApp } from './apps/movies/movies.tsx';
 import { AuthProvider, useAuth } from './auth/AuthProvider.tsx';
 import { Shell } from './components/Shell.tsx';
 import { Spinner } from './components/ui.tsx';
@@ -54,6 +58,16 @@ export function AppRoutes() {
             </RequireSession>
           }
         />
+        <Route path="movies" element={<ListsPage app={moviesApp} />} />
+        <Route path="movies/lists/:listId" element={<ListPage app={moviesApp} />} />
+        <Route
+          path="movies/suggestions"
+          element={
+            <RequireSession roles={['admin', 'user']}>
+              <SuggestionsPage app={moviesApp} />
+            </RequireSession>
+          }
+        />
         <Route path="styleguide" element={<Styleguide />} />
         <Route path="*" element={<NotFound />} />
       </Route>
@@ -61,8 +75,8 @@ export function AppRoutes() {
   );
 }
 
-export function App({ config }: { config: AppConfig }) {
-  const queryClient = new QueryClient({
+function newQueryClient(): QueryClient {
+  return new QueryClient({
     defaultOptions: {
       queries: {
         staleTime: 30_000,
@@ -71,14 +85,28 @@ export function App({ config }: { config: AppConfig }) {
       },
     },
   });
+}
+
+/** One cache per signed-in person: nothing cached for one account shows to the next. */
+function PerPersonQueries({ children }: { children: ReactNode }) {
+  const { session } = useAuth();
+  return <Queries key={session?.userId ?? 'signed-out'}>{children}</Queries>;
+}
+
+function Queries({ children }: { children: ReactNode }) {
+  const [client] = useState(newQueryClient);
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
+export function App({ config }: { config: AppConfig }) {
   return (
     <AuthProvider config={config.auth}>
       <ApiProvider baseUrl={config.apiUrl}>
-        <QueryClientProvider client={queryClient}>
+        <PerPersonQueries>
           <BrowserRouter>
             <AppRoutes />
           </BrowserRouter>
-        </QueryClientProvider>
+        </PerPersonQueries>
       </ApiProvider>
     </AuthProvider>
   );

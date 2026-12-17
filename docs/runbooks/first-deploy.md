@@ -117,6 +117,23 @@ New people start as `guest` (read-only) until you change the default on the admi
 4. For CI deploys, add `-c googleIdp=true` to the repository variable `CDK_EXTRA_CONTEXT`,
    or the next CI deploy hides the Google button again.
 
+### Movie search (optional)
+
+The movies app works without it; people then add titles by hand.
+
+1. Create a free account at themoviedb.org, then Settings, API: copy the **API Read
+   Access Token** (the long one, used as a Bearer token).
+2. Store it in SSM (eu-south-2); only the movies function can read it:
+
+   ```bash
+   aws ssm put-parameter --region eu-south-2 --type SecureString \
+     --name "$(scripts/name.sh param tmdb-api-key)" --value '<read access token>'
+   ```
+
+3. No redeploy is needed: the function reads it on its next cold start. The portal-wide
+   daily search cap is `tmdbDailyCap` on the admin page.
+4. Locally: `export TMDB_API_KEY=<token>` before `make api`.
+
 ## 6. Hand over to CI
 
 Set the repository variable `DEPLOY_ENABLED` = `true`. From now on every merge to `main`

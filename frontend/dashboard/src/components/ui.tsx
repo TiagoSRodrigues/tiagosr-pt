@@ -9,6 +9,7 @@ import {
   type InputHTMLAttributes,
   type ReactNode,
   type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
 } from 'react';
 
 type Variant = 'filled' | 'tonal' | 'outlined' | 'text' | 'danger';
@@ -207,5 +208,42 @@ export function PageTitle({ children, lead }: { children: ReactNode; lead?: Reac
       <h1 className="text-headline-lg">{children}</h1>
       {lead && <p className="mt-2 max-w-prose text-body-lg text-on-surface-variant">{lead}</p>}
     </header>
+  );
+}
+
+export function TextArea({
+  label,
+  hint,
+  ...props
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; hint?: string | undefined }) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="text-label-lg">
+        {label}
+      </label>
+      <textarea
+        id={id}
+        rows={3}
+        {...props}
+        aria-describedby={hint ? `${id}-hint` : undefined}
+        className="w-full rounded-md border border-outline bg-surface px-3 py-2 text-body-lg text-on-surface"
+      />
+      {hint && (
+        <p id={`${id}-hint`} className="text-body-sm text-on-surface-variant">
+          {hint}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function Chip({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return (
+    <span
+      className={`inline-flex items-center rounded-full px-3 py-0.5 text-label-md ${className}`}
+    >
+      {children}
+    </span>
   );
 }

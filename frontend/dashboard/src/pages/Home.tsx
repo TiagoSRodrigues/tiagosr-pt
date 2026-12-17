@@ -21,7 +21,7 @@ export function Home() {
         lead={
           session?.role === 'guest'
             ? 'You are a guest: you can look around the demo, but not change anything.'
-            : 'Your apps live here. Movies, restaurants and notes arrive next.'
+            : 'Your apps live here. Restaurants and notes arrive next.'
         }
       >
         Hello, {me.data.displayName}
@@ -42,7 +42,7 @@ export function Home() {
       {session?.role !== 'guest' && (
         <Card title="Coming soon" className="mt-8">
           <p className="text-body-md text-on-surface-variant">
-            Movies and series, restaurants, and notes, each with lists you can share.
+            Restaurants and notes, each with lists you can share, like movies.
           </p>
         </Card>
       )}

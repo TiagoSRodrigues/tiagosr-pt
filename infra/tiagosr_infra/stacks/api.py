@@ -19,7 +19,9 @@ from aws_cdk import aws_apigatewayv2 as apigw
 from aws_cdk import aws_apigatewayv2_authorizers as authorizers
 from aws_cdk import aws_apigatewayv2_integrations as integrations
 from aws_cdk import aws_certificatemanager as acm
+from aws_cdk import aws_dynamodb as dynamodb
 from aws_cdk import aws_iam as iam
+from aws_cdk import aws_lambda as lambda_
 from aws_cdk import aws_logs as logs
 from constructs import Construct
 
@@ -36,6 +38,19 @@ ACCESS_LOG_FORMAT = (
     '"route":"$context.routeKey","status":"$context.status",'
     '"latencyMs":"$context.responseLatency","sub":"$context.authorizer.claims.sub",'
     '"error":"$context.error.message","integrationError":"$context.integrationErrorMessage"}'
+)
+
+
+# What the lists core does with an app table (lists_api, suggestions, guards).
+LIST_TABLE_ACTIONS = (
+    "dynamodb:GetItem",
+    "dynamodb:PutItem",
+    "dynamodb:UpdateItem",
+    "dynamodb:DeleteItem",
+    "dynamodb:Query",
+    "dynamodb:BatchGetItem",
+    "dynamodb:BatchWriteItem",
+    "dynamodb:ConditionCheckItem",
 )
 
 
@@ -148,6 +163,17 @@ class ApiStack(TiagosrStack):
             )
         )
 
+        movies = self._list_app(
+            "Movies",
+            name="movies",
+            code=code,
+            env=env,
+            data=data,
+            table=data.movies_table,
+            description="/v1/movies: movie and series lists, suggestions, TMDB search",
+            secrets={"TMDB_API_KEY": self._name("param", "tmdb-api-key")},
+        )
+
         certificate = acm.Certificate(
             self,
             "ApiCertificate",
@@ -191,7 +217,8 @@ class ApiStack(TiagosrStack):
                 max_age=Duration.days(1),
             ),
         )
-        for app, fn in (("me", me), ("admin", admin), ("files", files)):
+        apps = (("me", me), ("admin", admin), ("files", files), ("movies", movies))
+        for app, fn in apps:
             integration = integrations.HttpLambdaIntegration(
                 f"{app.title()}Integration", fn.function
             )
@@ -235,3 +262,46 @@ class ApiStack(TiagosrStack):
                 "(OPTIONS), answered by API Gateway itself, is open.",
             )
         )
+
+    def _list_app(
+        self,
+        construct_id: str,
+        *,
+        name: str,
+        code: lambda_.Code,
+        env: dict[str, str],
+        data: DataStack,
+        table: dynamodb.ITableV2,
+        description: str,
+        secrets: dict[str, str] | None = None,
+    ) -> StandardFunction:
+        """A list app's function: its own table, read access to people and settings, and
+        read access to its SSM secrets (``<NAME>_PARAM`` holds each parameter's name)."""
+        secrets = secrets or {}
+        fn = StandardFunction(
+            self,
+            f"{construct_id}Function",
+            name=f"api-{name}",
+            code=code,
+            handler=f"portal.apps.{name}.handler.handler",
+            description=description,
+            environment={
+                **env,
+                f"{name.upper()}_TABLE": table.table_name,
+                **{f"{key}_PARAM": parameter for key, parameter in secrets.items()},
+            },
+        )
+        table.grant(fn.role, *LIST_TABLE_ACTIONS)
+        data.users_table.grant(fn.role, "dynamodb:GetItem", "dynamodb:BatchGetItem")
+        data.settings_table.grant(fn.role, "dynamodb:GetItem")
+        if secrets:
+            fn.role.add_to_policy(
+                iam.PolicyStatement(
+                    actions=["ssm:GetParameter"],
+                    resources=[
+                        f"arn:aws:ssm:{self.region}:{self.account}:parameter/{parameter}"
+                        for parameter in secrets.values()
+                    ],
+                )
+            )
+        return fn

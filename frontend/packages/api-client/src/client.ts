@@ -7,6 +7,16 @@ export type PublicUser = Schemas['PublicUser'];
 export type Directory = Schemas['Directory'];
 export type GlobalSettings = Schemas['GlobalSettings'];
 export type Role = 'admin' | 'user' | 'guest';
+export type ListMeta = Schemas['ListMeta'];
+export type ListRole = Schemas['ListRole'];
+export type Member = Schemas['Member'];
+export type Suggestion = Schemas['Suggestion'];
+export type Page<T> = { items: T[]; nextCursor?: string | null };
+/** An entry whose data is the app's own model (a movie, a restaurant, a note). */
+export type Entry<D> = Omit<Schemas['Entry'], 'data'> & { data: D };
+/** A movie or series. Only the title is required when writing; the server fills defaults. */
+export type Title = Pick<Schemas['Title'], 'title'> & Partial<Omit<Schemas['Title'], 'title'>>;
+export type TitleSearchResult = Schemas['SearchResult'];
 
 /** An RFC 9457 problem, as every API error is shaped. */
 export interface Problem {
@@ -109,6 +119,15 @@ export function createClient(options: ClientOptions) {
           body: { role },
         }),
     },
+    /** The routes every list app shares (see backend/portal/core/lists_api.py). */
+    lists: <D>(prefix: string) => listsApi<D>(request, prefix),
+    movies: {
+      ...listsApi<Title>(request, '/v1/movies'),
+      search: (q: string, type?: 'movie' | 'tv') =>
+        request<{ items: TitleSearchResult[] }>('GET', '/v1/movies/search', {
+          query: { q, type },
+        }),
+    },
     local: {
       /** Local development only: a mock token for a seeded person. */
       login: (as: Role) =>
@@ -118,6 +137,61 @@ export function createClient(options: ClientOptions) {
 }
 
 export type Client = ReturnType<typeof createClient>;
+
+type Request = <T>(method: string, path: string, init?: RequestOptions) => Promise<T>;
+
+function listsApi<D>(request: Request, p: string) {
+  const id = encodeURIComponent;
+  return {
+    mine: (cursor?: string) => request<Page<ListMeta>>('GET', `${p}/lists`, { query: { cursor } }),
+    create: (body: { name: string; description?: string }, idempotencyKey?: string) =>
+      request<ListMeta>('POST', `${p}/lists`, {
+        body,
+        ...(idempotencyKey ? { idempotencyKey } : {}),
+      }),
+    get: (listId: string) => request<ListMeta>('GET', `${p}/lists/${id(listId)}`),
+    update: (
+      listId: string,
+      body: { version: number; name?: string; description?: string; demo?: boolean },
+    ) => request<ListMeta>('PATCH', `${p}/lists/${id(listId)}`, { body }),
+    remove: (listId: string) => request<void>('DELETE', `${p}/lists/${id(listId)}`),
+    members: (listId: string) => request<Member[]>('GET', `${p}/lists/${id(listId)}/members`),
+    share: (listId: string, userId: string, role: 'editor' | 'viewer') =>
+      request<Member>('PUT', `${p}/lists/${id(listId)}/members/${id(userId)}`, { body: { role } }),
+    unshare: (listId: string, userId: string) =>
+      request<void>('DELETE', `${p}/lists/${id(listId)}/members/${id(userId)}`),
+    entries: (listId: string, cursor?: string) =>
+      request<Page<Entry<D>>>('GET', `${p}/lists/${id(listId)}/entries`, { query: { cursor } }),
+    addEntry: (listId: string, data: D, idempotencyKey?: string) =>
+      request<Entry<D>>('POST', `${p}/lists/${id(listId)}/entries`, {
+        body: { data },
+        ...(idempotencyKey ? { idempotencyKey } : {}),
+      }),
+    updateEntry: (listId: string, entryId: string, version: number, data: D) =>
+      request<Entry<D>>('PUT', `${p}/lists/${id(listId)}/entries/${id(entryId)}`, {
+        body: { version, data },
+      }),
+    removeEntry: (listId: string, entryId: string) =>
+      request<void>('DELETE', `${p}/lists/${id(listId)}/entries/${id(entryId)}`),
+    inbox: (cursor?: string) =>
+      request<Page<Suggestion>>('GET', `${p}/suggestions`, { query: { cursor } }),
+    sent: (cursor?: string) =>
+      request<Page<Suggestion>>('GET', `${p}/suggestions/sent`, { query: { cursor } }),
+    suggest: (body: { toId: string; data: D; note?: string }, idempotencyKey?: string) =>
+      request<Suggestion>('POST', `${p}/suggestions`, {
+        body,
+        ...(idempotencyKey ? { idempotencyKey } : {}),
+      }),
+    accept: (suggestionId: string, listId: string) =>
+      request<Suggestion>('POST', `${p}/suggestions/${id(suggestionId)}/accept`, {
+        body: { listId },
+      }),
+    decline: (suggestionId: string) =>
+      request<Suggestion>('POST', `${p}/suggestions/${id(suggestionId)}/decline`),
+  };
+}
+
+export type ListsApi<D> = ReturnType<typeof listsApi<D>>;
 
 async function problemOf(response: Response): Promise<Problem> {
   const fallback: Problem = {

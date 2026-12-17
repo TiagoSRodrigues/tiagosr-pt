@@ -17,6 +17,7 @@ from pydantic import BaseModel
 from .apps.admin.router import router as admin_router
 from .apps.files.router import router as files_router
 from .apps.me.router import router as me_router
+from .apps.movies.router import router as movies_router
 from .core.app import create_app
 from .core.config import get_config
 from .core.errors import NotFound
@@ -60,5 +61,6 @@ if not get_config().is_local:
     raise RuntimeError("portal.local is for STAGE=local only")
 
 app = create_app(
-    [me_router, admin_router, files_router, local_router], title="tiagosr.pt API (local)"
+    [me_router, admin_router, files_router, movies_router, local_router],
+    title="tiagosr.pt API (local)",
 )

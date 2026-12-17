@@ -15,6 +15,7 @@ ENV = {
     "FILES_TABLE": "files",
     "FILES_BUCKET": "test-files",
     "THINGS_TABLE": "things",
+    "MOVIES_TABLE": "movies",
     "AWS_REGION": "eu-south-2",
     "AWS_DEFAULT_REGION": "eu-south-2",
     "AWS_ACCESS_KEY_ID": "testing",
@@ -27,6 +28,9 @@ def _clear_caches() -> None:
     from portal.core import cognito, config, db
 
     files.s3.cache_clear()
+    from portal.core import secrets
+
+    secrets.secret.cache_clear()
     config.get_config.cache_clear()
     db.dynamodb.cache_clear()
     cognito.client.cache_clear()
