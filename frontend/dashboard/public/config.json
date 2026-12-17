@@ -1,0 +1,5 @@
+{
+  "$comment": "Local development: the API from `make api` and mock sign-in. scripts/publish-site.sh replaces this file with the deployed values.",
+  "apiUrl": "http://localhost:8000",
+  "auth": { "mode": "local" }
+}

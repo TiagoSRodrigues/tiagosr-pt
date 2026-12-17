@@ -74,9 +74,11 @@ def test_distribution(web: Template) -> None:
 
 
 def test_certificate_comes_from_us_east_1(web: Template) -> None:
-    (dist,) = web.find_resources("AWS::CloudFront::Distribution").values()
-    cert = dist["Properties"]["DistributionConfig"]["ViewerCertificate"]["AcmCertificateArn"]
-    assert cert["Fn::GetStackOutput"]["Region"] == "us-east-1"
+    distributions = web.find_resources("AWS::CloudFront::Distribution").values()
+    assert len(distributions) == 2
+    for dist in distributions:
+        viewer = dist["Properties"]["DistributionConfig"]["ViewerCertificate"]
+        assert viewer["AcmCertificateArn"]["Fn::GetStackOutput"]["Region"] == "us-east-1"
 
 
 def test_csp_hashes_the_theme_script() -> None:
@@ -161,3 +163,56 @@ def test_rewrite_function(host: str, uri: str, expected: dict[str, object]) -> N
 def test_web_stack_reads_headers_from_the_shared_file() -> None:
     config = json.loads((REPO_ROOT / "frontend/landing/security-headers.json").read_text())
     assert Path(REPO_ROOT / config["inlineScripts"][0]).exists()
+
+
+def test_dashboard_distribution(web: Template) -> None:
+    web.has_resource_properties(
+        "AWS::CloudFront::Distribution",
+        {
+            "DistributionConfig": Match.object_like(
+                {
+                    "Aliases": ["app.tiagosr.pt"],
+                    "Origins": [Match.object_like({"OriginPath": "/app"})],
+                    "DefaultCacheBehavior": Match.object_like(
+                        {"ViewerProtocolPolicy": "redirect-to-https"}
+                    ),
+                }
+            )
+        },
+    )
+
+
+def test_dashboard_csp_allows_only_the_api_and_sign_in() -> None:
+    from tiagosr_infra.stacks.web import APP_HEADERS
+
+    csp = content_security_policy(APP_HEADERS)
+    connect = next(d for d in csp.split("; ") if d.startswith("connect-src"))
+    assert connect.split()[1:] == [
+        "'self'",
+        "https://api.tiagosr.pt",
+        "https://auth.tiagosr.pt",
+        "https://cognito-idp.eu-south-2.amazonaws.com",
+    ]
+    assert "unsafe" not in csp
+    assert "script-src 'self' 'sha256-" in csp
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
+def test_spa_function_rewrites_routes_not_files(tmp_path: Path) -> None:
+    from tiagosr_infra.stacks.web import SPA_FUNCTION
+
+    script = tmp_path / "spa.js"
+    script.write_text(
+        SPA_FUNCTION
+        + "\nfor (const uri of ['/', '/admin', '/lists/abc', '/assets/app.js', '/config.json'])"
+        + " console.log(handler({request: {uri}}).uri);"
+    )
+    node = shutil.which("node") or "node"
+    out = subprocess.run([node, str(script)], check=True, capture_output=True, text=True)  # noqa: S603
+    assert out.stdout.split() == [
+        "/index.html",
+        "/index.html",
+        "/index.html",
+        "/assets/app.js",
+        "/config.json",
+    ]

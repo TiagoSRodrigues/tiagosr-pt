@@ -8,3 +8,5 @@ cdk.out/
 .venv/
 infra/
 *.py
+frontend/packages/api-client/src/schema.ts
+frontend/packages/api-client/openapi.json

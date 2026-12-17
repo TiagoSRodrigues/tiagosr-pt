@@ -8,7 +8,7 @@ LOCAL_API_ENV := STAGE=local LOCAL_JWT_SECRET=local-dev-only USERS_TABLE=users \
 	SETTINGS_TABLE=settings FILES_TABLE=files FILES_BUCKET=local-files DYNAMODB_ENDPOINT=http://127.0.0.1:8001 AWS_REGION=eu-south-2 \
 	AWS_ACCESS_KEY_ID=local AWS_SECRET_ACCESS_KEY=local
 
-.PHONY: help install dev db db-stop api make-admin tokens build fmt lint typecheck test e2e lighthouse synth check audit diff deploy publish bootstrap api-status cost
+.PHONY: help install dev app openapi db db-stop api make-admin tokens build fmt lint typecheck test e2e lighthouse synth check audit diff deploy publish bootstrap api-status cost
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -19,6 +19,13 @@ install: ## Install Python (uv) and Node (pnpm) dependencies from the lockfiles
 
 dev: ## Run the landing page locally on http://localhost:4321
 	pnpm --filter @tiagosr/landing dev
+
+app: ## Run the dashboard locally on http://localhost:5173 (with `make db api` for data)
+	pnpm --filter @tiagosr/dashboard dev
+
+openapi: ## Regenerate the API client types after changing backend routes
+	cd backend && uv run --frozen python -m portal.openapi > ../frontend/packages/api-client/openapi.json
+	pnpm --filter @tiagosr/api-client generate
 
 db: ## Start DynamoDB Local in Docker (port 8001), for `make api`
 	docker compose -f local/docker-compose.yml up -d --wait
@@ -36,8 +43,8 @@ make-admin: ## Make the person with EMAIL an admin in AWS, e.g. make make-admin 
 tokens: ## Regenerate the design tokens after editing design-tokens/src/source.ts
 	pnpm tokens
 
-build: ## Build the landing page into frontend/landing/dist
-	pnpm --filter @tiagosr/landing build
+build: ## Build the landing page and the dashboard (dist/ in each)
+	pnpm --filter @tiagosr/landing --filter @tiagosr/dashboard build
 
 fmt: ## Format and auto-fix
 	uv run --frozen ruff format .
@@ -84,8 +91,9 @@ bootstrap: ## One-time AWS setup and first ops deploy (docs/runbooks/first-deplo
 deploy: ## Deploy from this machine (asks for confirmation)
 	scripts/deploy.sh
 
-publish: build ## Upload the built landing page and refresh CloudFront (needs AWS credentials)
+publish: build ## Upload the landing page and dashboard, refresh CloudFront (needs AWS credentials)
 	scripts/publish-site.sh landing
+	scripts/publish-site.sh app
 
 api-status: ## Show the API kill switch state
 	scripts/api-switch.sh status

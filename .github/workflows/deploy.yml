@@ -55,10 +55,12 @@ jobs:
         run: >-
           pnpm exec cdk deploy --all --require-approval never --progress events
           ${{ vars.CDK_EXTRA_CONTEXT }}
-      - name: Build the landing page
-        run: pnpm --filter @tiagosr/landing build
+      - name: Build the landing page and the dashboard
+        run: pnpm --filter @tiagosr/landing --filter @tiagosr/dashboard build
       - name: Publish the landing page
         run: scripts/publish-site.sh landing
+      - name: Publish the dashboard
+        run: scripts/publish-site.sh app
       - name: Smoke test
         run: |
           status=$(curl -s -o /dev/null -w '%{http_code}' https://tiagosr.pt/)

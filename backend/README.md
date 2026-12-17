@@ -23,9 +23,11 @@ from ...core.config import app_setting
 from ...core.lists import ListStore
 from ...core.lists_api import lists_router
 
+
 class Movie(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     model_config = {"extra": "forbid"}
+
 
 router = lists_router(
     "/v1/movies", store=lambda: ListStore(app_setting("MOVIES_TABLE")), entry_model=Movie
