@@ -9,16 +9,22 @@ dependencies = []
 package = false
 
 [tool.uv.workspace]
-members = ["infra"]
+members = ["infra", "backend"]
 
 [tool.uv.sources]
 tiagosr-infra = { workspace = true }
+tiagosr-backend = { workspace = true }
 
 [dependency-groups]
 dev = [
   "tiagosr-infra",
+  "tiagosr-backend",
   "boto3>=1.45.3",
-  "boto3-stubs[apigatewayv2,sns]>=1.45.2",
+  "boto3-stubs[apigatewayv2,cognito-idp,dynamodb,s3,sns]>=1.45.2",
+  "httpx>=0.29.0",
+  "moto[cognitoidp,dynamodb,s3]>=5.2.7",
+  "pyjwt>=2.15.1",
+  "uvicorn>=0.58.0",
   "mypy>=2.5.0",
   "pytest>=9.2.0",
   "ruff>=0.17.8",
@@ -33,21 +39,22 @@ extend-exclude = ["cdk.out"]
 select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "N", "PT"]
 
 [tool.ruff.lint.per-file-ignores]
-"**/tests/**" = ["S101"]
+"**/tests/**" = ["S101", "S105", "S106"]
 
 [tool.mypy]
 python_version = "3.13"
 strict = true
-files = ["infra"]
+files = ["infra", "backend"]
 exclude = ["cdk\\.out"]
 explicit_package_bases = true
-mypy_path = "infra:infra/functions"
+plugins = ["pydantic.mypy"]
+mypy_path = "infra:infra/functions:backend:backend/tests"
 
 [[tool.mypy.overrides]]
 module = ["cdk_nag.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
-testpaths = ["infra/tests"]
-pythonpath = ["infra", "infra/functions"]
+testpaths = ["infra/tests", "backend/tests"]
+pythonpath = ["infra", "infra/functions", "backend"]
 addopts = "-ra --strict-markers"
