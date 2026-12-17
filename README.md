@@ -9,20 +9,20 @@ automatic API kill switch at 10 EUR.
 
 ## Stack
 
-| Layer | Choice |
-| --- | --- |
-| Landing | Astro, static |
-| Dashboard | React, Vite, TanStack Router and Query, Tailwind, shadcn/ui |
-| API | FastAPI on AWS Lambda (Python 3.13, arm64) behind API Gateway HTTP API |
-| Data | DynamoDB on demand, private S3 bucket for files |
-| Auth | Cognito (Google, e-mail and password, passkeys); roles from Cognito groups |
-| Infrastructure | AWS CDK in Python, deployed by GitHub Actions over OIDC (no stored keys) |
-| Dependencies | Renovate |
+| Layer          | Choice                                                                     |
+| -------------- | -------------------------------------------------------------------------- |
+| Landing        | Astro, static                                                              |
+| Dashboard      | React, Vite, TanStack Router and Query, Tailwind, shadcn/ui                |
+| API            | FastAPI on AWS Lambda (Python 3.13, arm64) behind API Gateway HTTP API     |
+| Data           | DynamoDB on demand, private S3 bucket for files                            |
+| Auth           | Cognito (Google, e-mail and password, passkeys); roles from Cognito groups |
+| Infrastructure | AWS CDK in Python, deployed by GitHub Actions over OIDC (no stored keys)   |
+| Dependencies   | Renovate                                                                   |
 
 ## Layout
 
 ```
-frontend/   landing (Astro), dashboard (React), shared packages        (Phase 1+)
+frontend/   landing (Astro), design tokens; dashboard (React) from Phase 2
 backend/    FastAPI core and one router per app, Cognito triggers       (Phase 2+)
 infra/      CDK app: tiagosr_infra/ (base stack, stacks, constructs), functions/, tests/
 local/      local stand-ins for AWS (DynamoDB Local, S3)                (Phase 2+)
@@ -36,7 +36,9 @@ Needs [uv](https://docs.astral.sh/uv/), Node 22 and pnpm.
 
 ```bash
 make install   # Python and Node dependencies from the lockfiles
-make check     # lint, types, tests, CDK synth with cdk-nag: the same checks CI runs
+make check     # lint, types, unit tests, CDK synth with cdk-nag
+make dev       # the landing page on http://localhost:4321
+make e2e       # Playwright: CSP, accessibility, theme
 make help      # everything else
 ```
 

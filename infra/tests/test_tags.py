@@ -15,6 +15,9 @@ from tests.conftest import make_app
 # Resource types CloudFormation cannot tag. Anything else must carry every tag (fail closed).
 UNTAGGABLE = {
     "AWS::SNS::TopicPolicy",
+    "AWS::S3::BucketPolicy",
+    "AWS::CloudFront::ResponseHeadersPolicy",
+    "AWS::CloudFront::OriginAccessControl",
     "AWS::SNS::Subscription",
     "AWS::IAM::Policy",
     "AWS::Lambda::Permission",
@@ -31,7 +34,7 @@ EXPECTED = {
     "AutoShutdown": "false",
     "Patch": "scheduled",
 }
-STACK_COMPONENT = {"Ops": "backend", "Cert": "frontend"}
+STACK_COMPONENT = {"Ops": "backend", "Cert": "frontend", "Web": "frontend"}
 
 
 def _tags(props: dict[str, Any]) -> dict[str, str]:

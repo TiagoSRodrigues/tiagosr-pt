@@ -1,0 +1,127 @@
+---
+import Icon from '../components/Icon.astro';
+import ThemeToggle from '../components/ThemeToggle.astro';
+import { site } from '../content/site';
+import Base from '../layouts/Base.astro';
+
+const year = new Date().getFullYear();
+---
+
+<Base>
+  <header class="mx-auto flex max-w-5xl items-center justify-between px-6 pt-6">
+    <a href="/" class="rounded-sm text-title-md text-on-surface no-underline">
+      {site.name}
+    </a>
+    <nav aria-label="Main" class="flex items-center gap-1">
+      <a
+        href="#about"
+        class="hidden rounded-full px-4 py-3 text-label-lg text-on-surface-variant hover:text-on-surface sm:inline-block"
+      >
+        About
+      </a>
+      <a
+        href="#work"
+        class="hidden rounded-full px-4 py-3 text-label-lg text-on-surface-variant hover:text-on-surface sm:inline-block"
+      >
+        Work
+      </a>
+      <ThemeToggle />
+      {site.signIn.show && (
+        <a
+          href={site.signIn.href}
+          class="ml-2 inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-label-lg text-on-primary shadow-1 hover:shadow-2"
+        >
+          <Icon name="log-in" class="size-4" />
+          Sign in
+        </a>
+      )}
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="mx-auto max-w-5xl px-6 pt-20 pb-24 md:pt-32" aria-labelledby="hero-title">
+      <p class="mb-4 text-label-lg text-tertiary">
+        <span class="mr-2 inline-block size-2 rounded-full bg-accent-vivid align-middle"></span>
+        {site.welcome}
+      </p>
+      <h1 id="hero-title" class="max-w-3xl text-display-sm text-balance md:text-display-lg">
+        {site.name}
+        <span class="block text-on-surface-variant">{site.headline}</span>
+      </h1>
+      <ul class="mt-10 flex flex-wrap gap-3" aria-label="Links">
+        {site.links.map((link, i) => (
+          <li>
+            <a
+              href={link.href}
+              rel="me noopener"
+              class:list={[
+                'inline-flex h-12 items-center gap-2 rounded-full px-6 text-label-lg transition-shadow duration-(--md-sys-motion-duration-short)',
+                i === 0
+                  ? 'bg-primary text-on-primary shadow-1 hover:shadow-2'
+                  : 'border border-outline text-primary hover:bg-primary/8',
+              ]}
+            >
+              <Icon name={link.icon} class="size-5" />
+              {link.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section id="about" class="bg-surface-container-low" aria-labelledby="about-title">
+      <div class="mx-auto grid max-w-5xl gap-8 px-6 py-20 md:grid-cols-[1fr_2fr]">
+        <h2 id="about-title" class="text-headline-md">
+          About
+        </h2>
+        <div class="space-y-4 text-body-lg text-on-surface-variant">
+          {site.about.map((p) => (
+            <p>{p}</p>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section id="work" class="mx-auto max-w-5xl px-6 py-20" aria-labelledby="work-title">
+      <h2 id="work-title" class="mb-8 text-headline-md">
+        Work
+      </h2>
+      <ul class="grid gap-4 md:grid-cols-2">
+        {site.projects.map((project) => (
+          <li class="flex flex-col rounded-lg border border-outline-variant bg-surface-container-lowest p-6">
+            <h3 class="text-title-lg">
+              {project.href ? (
+                <a
+                  href={project.href}
+                  class="inline-flex items-center gap-1 rounded-sm text-on-surface hover:text-primary"
+                >
+                  {project.title}
+                  <Icon name="arrow-up-right" class="size-5" />
+                </a>
+              ) : (
+                project.title
+              )}
+            </h3>
+            <p class="mt-2 flex-1 text-body-md text-on-surface-variant">{project.description}</p>
+            <ul class="mt-4 flex flex-wrap gap-2" aria-label="Technologies">
+              {project.tags.map((tag) => (
+                <li class="rounded-sm bg-secondary-container px-2 py-1 text-label-md text-on-secondary-container">
+                  {tag}
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </main>
+
+  <footer class="border-t border-outline-variant">
+    <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-8 text-body-sm text-on-surface-variant">
+      <p>
+        © {year} {site.name}
+      </p>
+      <p>No cookies except your theme choice. No tracking.</p>
+    </div>
+  </footer>
+</Base>

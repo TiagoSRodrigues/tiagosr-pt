@@ -14,9 +14,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  CDK_DISABLE_CLI_TELEMETRY: "1"
+  CDK_DISABLE_CLI_TELEMETRY: '1'
   # Fake account for offline synth; real deploys read it from the OIDC credentials.
-  SYNTH_ACCOUNT: "123456789012"
+  SYNTH_ACCOUNT: '123456789012'
 
 jobs:
   python:
@@ -59,6 +59,56 @@ jobs:
       - name: cdk synth (with cdk-nag)
         working-directory: infra
         run: pnpm exec cdk synth --quiet -c account="$SYNTH_ACCOUNT"
+
+  frontend:
+    name: Frontend lint, types, unit tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Design tokens are up to date
+        run: pnpm --filter @tiagosr/design-tokens build
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm --filter @tiagosr/landing build
+
+  e2e:
+    name: End to end, accessibility and Lighthouse
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @tiagosr/landing build
+      - run: pnpm --filter @tiagosr/landing exec playwright install --with-deps chromium
+      - name: Playwright (CSP, axe, theme, 404)
+        run: pnpm --filter @tiagosr/landing e2e
+      - name: Lighthouse
+        run: pnpm --filter @tiagosr/landing lighthouse
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-reports
+          path: |
+            frontend/landing/test-results/
+            frontend/landing/.lighthouseci/
+          retention-days: 7
 
   audit:
     name: Dependency audit

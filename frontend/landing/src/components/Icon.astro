@@ -1,0 +1,45 @@
+---
+import arrowUpRight from 'lucide-static/icons/arrow-up-right.svg?raw';
+import logIn from 'lucide-static/icons/log-in.svg?raw';
+import mail from 'lucide-static/icons/mail.svg?raw';
+import moon from 'lucide-static/icons/moon.svg?raw';
+import sun from 'lucide-static/icons/sun.svg?raw';
+import { siGithub } from 'simple-icons';
+
+import linkedin from '../icons/linkedin.svg?raw';
+
+const brand = (path: string): string =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${path}"/></svg>`;
+
+const icons = {
+  'arrow-up-right': arrowUpRight,
+  'log-in': logIn,
+  mail,
+  moon,
+  sun,
+  github: brand(siGithub.path),
+  linkedin,
+} as const;
+
+export type IconName = keyof typeof icons;
+
+interface Props {
+  name: IconName;
+  class?: string;
+}
+
+const { name, class: className = 'size-5' } = Astro.props;
+// Lucide's SVGs carry their own class and size; ours goes on the wrapper.
+const svg = icons[name]
+  .replace(/\s(class|width|height)="[^"]*"/g, '')
+  .replace('<svg', '<svg aria-hidden="true" focusable="false" width="100%" height="100%"');
+---
+
+<span
+  class:list={[
+    'shrink-0',
+    !/(^|\s)(hidden|block|inline-block)/.test(className) && 'inline-block',
+    className,
+  ]}
+  set:html={svg}
+/>

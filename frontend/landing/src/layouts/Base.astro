@@ -1,0 +1,59 @@
+---
+import themeInit from '@tiagosr/design-tokens/theme-init.js?raw';
+
+import '../styles/global.css';
+import { site } from '../content/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+  noindex?: boolean;
+}
+
+const { title = site.name, description = site.description, noindex = false } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const ogImage = new URL('/og.png', Astro.site);
+const person = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: site.name,
+  url: Astro.site?.href,
+  sameAs: site.links.filter((l) => l.icon !== 'mail').map((l) => l.href),
+};
+---
+
+<!doctype html>
+<html lang={site.locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Applies the saved theme before first paint. CSP allows it by its hash. -->
+    <script is:inline set:html={themeInit} />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta name="theme-color" content="#fff8f4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#17130e" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json" is:inline set:html={JSON.stringify(person)} />
+  </head>
+  <body class="min-h-dvh bg-surface font-sans text-on-surface antialiased">
+    <a
+      href="#main"
+      class="sr-only rounded-sm bg-primary px-4 py-2 text-label-lg text-on-primary focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-(--z-index-toast)"
+    >
+      Skip to content
+    </a>
+    <slot />
+  </body>
+</html>

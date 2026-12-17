@@ -1,0 +1,10 @@
+pnpm-lock.yaml
+uv.lock
+**/generated/
+**/dist/
+**/.astro/
+**/.lighthouseci/
+cdk.out/
+.venv/
+infra/
+*.py

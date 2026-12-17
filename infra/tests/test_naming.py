@@ -23,9 +23,14 @@ NAME_PROPERTIES: dict[str, str | None] = {
     "AWS::DynamoDB::Table": "TableName",
     "AWS::S3::Bucket": "BucketName",
     "AWS::SSM::Parameter": "Name",
+    "AWS::CloudFront::Function": "Name",
+    "AWS::CloudFront::ResponseHeadersPolicy": "ResponseHeadersPolicyConfig.Name",
+    "AWS::CloudFront::OriginAccessControl": "OriginAccessControlConfig.Name",
+    "AWS::CloudFront::Distribution": "DistributionConfig.Comment",  # unnamed; also a Name tag
     "AWS::CertificateManager::Certificate": None,  # unnamed; checked through its Name tag
     # Types AWS does not let us name.
     "AWS::SNS::TopicPolicy": None,
+    "AWS::S3::BucketPolicy": None,
     "AWS::SNS::Subscription": None,
     "AWS::IAM::Policy": None,
     "AWS::IAM::OIDCProvider": None,
@@ -100,8 +105,14 @@ def test_named_resources_follow_pattern(
             assert name.replace("-", "_").startswith(prefix), f"{logical_id}: wrong region hash"
 
 
-def test_certificate_name_tag(templates: dict[str, Template]) -> None:
-    certs = templates["Cert"].find_resources("AWS::CertificateManager::Certificate")
-    for cert in certs.values():
-        tags = {t["Key"]: t["Value"] for t in cert["Properties"]["Tags"]}
-        assert NAME_RE.match(tags["Name"])
+def test_unnamed_resources_carry_a_name_tag(templates: dict[str, Template]) -> None:
+    for template in templates.values():
+        for type_ in ("AWS::CertificateManager::Certificate", "AWS::CloudFront::Distribution"):
+            for resource in template.find_resources(type_).values():
+                props = resource["Properties"]
+                tags = {t["Key"]: t["Value"] for t in props.get("Tags", [])}
+                tags |= {
+                    t["Key"]: t["Value"]
+                    for t in props.get("DistributionConfig", {}).get("Tags", [])
+                }
+                assert NAME_RE.match(tags.get("Name", "")), f"{type_} has no Name tag"

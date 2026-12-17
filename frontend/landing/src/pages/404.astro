@@ -1,0 +1,16 @@
+---
+import { site } from '../content/site';
+import Base from '../layouts/Base.astro';
+---
+
+<Base title={`Page not found · ${site.name}`} noindex>
+  <main id="main" class="mx-auto flex min-h-dvh max-w-5xl flex-col justify-center px-6">
+    <p class="text-label-lg text-tertiary">404</p>
+    <h1 class="mt-2 text-display-sm">This page does not exist.</h1>
+    <p class="mt-4 text-body-lg text-on-surface-variant">
+      <a href="/" class="text-primary underline underline-offset-4">
+        Back to the start
+      </a>
+    </p>
+  </main>
+</Base>

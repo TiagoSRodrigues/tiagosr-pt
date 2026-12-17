@@ -310,8 +310,8 @@ class OpsStack(TiagosrStack):
             self,
             "GitHubDeployRole",
             role_name=self._name("iam", "github-deploy"),
-            description="GitHub Actions deploys from the prod environment; can only assume "
-            "the CDK bootstrap roles",
+            description="GitHub Actions deploys from the prod environment: assumes the CDK "
+            "bootstrap roles and publishes the built sites",
             assumed_by=github_principal(f"repo:{s.github_repo}:environment:prod"),
             max_session_duration=Duration.hours(1),
         )
@@ -320,6 +320,51 @@ class OpsStack(TiagosrStack):
                 sid="AssumeCdkRoles",
                 actions=["sts:AssumeRole", "sts:TagSession"],
                 resources=cdk_roles("deploy", "file-publishing", "image-publishing", "lookup"),
+            )
+        )
+
+        # Publishing the built sites after the CDK deploy (scripts/publish-site.sh).
+        site_bucket = resource_name(s.account, s.primary_region, "storage", "site")
+        web_stack = resource_name(s.account, s.primary_region, "stack", "web")
+        deploy_role.add_to_policy(
+            iam.PolicyStatement(
+                sid="ReadWebStackOutputs",
+                actions=["cloudformation:DescribeStacks"],
+                resources=[
+                    f"arn:aws:cloudformation:{s.primary_region}:{s.account}:stack/{web_stack}/*"
+                ],
+            )
+        )
+        deploy_role.add_to_policy(
+            iam.PolicyStatement(
+                sid="ListSiteBucket",
+                actions=["s3:ListBucket"],
+                resources=[f"arn:aws:s3:::{site_bucket}"],
+            )
+        )
+        deploy_role.add_to_policy(
+            iam.PolicyStatement(
+                sid="WriteSiteContent",
+                actions=["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+                resources=[
+                    f"arn:aws:s3:::{site_bucket}/{prefix}/*" for prefix in ("landing", "app")
+                ],
+            )
+        )
+        deploy_role.add_to_policy(
+            iam.PolicyStatement(
+                sid="InvalidateSiteCache",
+                actions=["cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"],
+                resources=[f"arn:aws:cloudfront::{s.account}:distribution/*"],
+            )
+        )
+        Validations.of(deploy_role).acknowledge(
+            Acknowledgment(
+                id="AwsSolutions-IAM5",
+                reason="Site publishing writes any object under the landing/ and app/ prefixes "
+                "of the site bucket, and invalidates CloudFront caches; distribution ids are "
+                "only known after the web stack exists. The CDK bootstrap roles are named by "
+                "pattern.",
             )
         )
 

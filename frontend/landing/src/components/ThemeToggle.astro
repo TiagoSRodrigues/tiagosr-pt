@@ -1,0 +1,28 @@
+---
+import Icon from './Icon.astro';
+---
+
+<button
+  type="button"
+  data-theme-toggle
+  class="inline-flex size-12 items-center justify-center rounded-full text-on-surface-variant transition-colors duration-(--md-sys-motion-duration-short) hover:bg-on-surface/8 hover:text-on-surface"
+  aria-label="Switch to dark theme"
+>
+  <Icon name="moon" class="size-5 dark:hidden" />
+  <Icon name="sun" class="hidden size-5 dark:inline-block" />
+</button>
+
+<script>
+  import { resolvedTheme, setTheme } from '@tiagosr/design-tokens/theme';
+
+  const label = (): string =>
+    resolvedTheme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]')) {
+    button.setAttribute('aria-label', label());
+    button.addEventListener('click', () => {
+      setTheme(resolvedTheme() === 'dark' ? 'light' : 'dark');
+      button.setAttribute('aria-label', label());
+    });
+  }
+</script>

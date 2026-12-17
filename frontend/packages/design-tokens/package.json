@@ -1,0 +1,26 @@
+{
+  "name": "@tiagosr/design-tokens",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Colour, type, spacing and motion tokens for tiagosr.pt, generated as CSS for Tailwind 4",
+  "type": "module",
+  "exports": {
+    "./tokens.css": "./generated/tokens.css",
+    "./tokens.json": "./generated/tokens.json",
+    "./theme-init.js": "./src/theme-init.js",
+    "./theme": "./src/theme.ts"
+  },
+  "scripts": {
+    "generate": "tsx scripts/generate.ts",
+    "build": "tsx scripts/generate.ts --check",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@material/material-color-utilities": "0.4.0",
+    "@types/node": "26.6.12",
+    "tsx": "4.23.16",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

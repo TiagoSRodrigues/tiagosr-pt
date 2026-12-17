@@ -1,0 +1,15 @@
+packages:
+  - frontend/landing
+  - frontend/packages/*
+
+allowBuilds:
+  esbuild: true
+
+minimumReleaseAgeExclude:
+  - lucide-static@1.94.0
+
+# Security fixes for transitive dependencies; drop each once its parent depends on a fixed
+# version (Renovate's dashboard shows when).
+overrides:
+  # GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff and one more: astro > svgo > css-what < 8.1.0
+  css-what: '>=8.1.0'

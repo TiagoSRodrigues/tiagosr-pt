@@ -33,8 +33,9 @@ In the repository settings:
 3. **Variables** (Actions): `CDK_DIFF_ENABLED` = `true`. If the bootstrap printed a
    `CDK_EXTRA_CONTEXT` line, add that variable too. Leave `DEPLOY_ENABLED` for step 4.
 4. **Branch protection** for `main` (or a ruleset): require a pull request, and require the
-   checks `Python lint, types and tests`, `CDK synth`, `Dependency audit`, `Secret scan`
-   and `Analyze (python)`.
+   checks `Python lint, types and tests`, `Frontend lint, types, unit tests and build`,
+   `End to end, accessibility and Lighthouse`, `CDK synth`, `Dependency audit`, `Secret scan`
+   and the `Analyze` jobs.
 5. Install the [Renovate GitHub app](https://github.com/apps/renovate) on this repository.
 
 ## 3. Certificate
@@ -48,7 +49,24 @@ The deploy waits while ACM validates the certificate. In the CloudFormation cons
 validation records and add them in Cloudflare as **DNS only** (grey cloud). Validation
 usually completes within minutes. Keep the records: ACM uses them to renew.
 
-## 4. Hand over to CI
+## 4. Landing page
+
+```bash
+scripts/deploy.sh Web   # site bucket and CloudFront (about 5 minutes)
+make publish            # build and upload the landing page
+```
+
+In Cloudflare add two **DNS only** records pointing at the `LandingDistributionDomain`
+output (something like `d111111abcdef8.cloudfront.net`):
+
+| Type  | Name                                        | Target                |
+| ----- | ------------------------------------------- | --------------------- |
+| CNAME | `tiagosr.pt` (apex, Cloudflare flattens it) | the CloudFront domain |
+| CNAME | `www`                                       | the CloudFront domain |
+
+`https://tiagosr.pt` then serves the page; `www` redirects to the apex.
+
+## 5. Hand over to CI
 
 Set the repository variable `DEPLOY_ENABLED` = `true`. From now on every merge to `main`
 deploys all stacks after your approval of the `prod` environment.
