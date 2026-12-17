@@ -7,6 +7,7 @@ import { ListPage } from './apps/lists/ListPage.tsx';
 import { ListsPage } from './apps/lists/ListsPage.tsx';
 import { SuggestionsPage } from './apps/lists/SuggestionsPage.tsx';
 import { moviesApp } from './apps/movies/movies.tsx';
+import { notesApp } from './apps/notes/notes.tsx';
 import { restaurantsApp } from './apps/restaurants/restaurants.tsx';
 import { AuthProvider, useAuth } from './auth/AuthProvider.tsx';
 import { Shell } from './components/Shell.tsx';
@@ -76,6 +77,16 @@ export function AppRoutes() {
           element={
             <RequireSession roles={['admin', 'user']}>
               <SuggestionsPage app={restaurantsApp} />
+            </RequireSession>
+          }
+        />
+        <Route path="notes" element={<ListsPage app={notesApp} />} />
+        <Route path="notes/lists/:listId" element={<ListPage app={notesApp} />} />
+        <Route
+          path="notes/suggestions"
+          element={
+            <RequireSession roles={['admin', 'user']}>
+              <SuggestionsPage app={notesApp} />
             </RequireSession>
           }
         />

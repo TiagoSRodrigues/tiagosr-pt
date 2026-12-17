@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 
 import { useAuth } from '../auth/AuthProvider.tsx';
 import { navFor } from '../components/Shell.tsx';
-import { Alert, Card, PageTitle, Spinner } from '../components/ui.tsx';
+import { Alert, PageTitle, Spinner } from '../components/ui.tsx';
 import { useApi } from '../lib/api.tsx';
 
 export function Home() {
@@ -39,13 +39,6 @@ export function Home() {
           </li>
         ))}
       </ul>
-      {session?.role !== 'guest' && (
-        <Card title="Coming soon" className="mt-8">
-          <p className="text-body-md text-on-surface-variant">
-            Notes, in markdown, that you can share like your lists.
-          </p>
-        </Card>
-      )}
     </>
   );
 }

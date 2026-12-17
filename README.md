@@ -12,7 +12,7 @@ automatic API kill switch at 10 EUR.
 | Layer          | Choice                                                                     |
 | -------------- | -------------------------------------------------------------------------- |
 | Landing        | Astro, static                                                              |
-| Dashboard      | React, Vite, TanStack Router and Query, Tailwind, shadcn/ui                |
+| Dashboard      | React, Vite, React Router, TanStack Query, Tailwind, react-markdown        |
 | API            | FastAPI on AWS Lambda (Python 3.13, arm64) behind API Gateway HTTP API     |
 | Data           | DynamoDB on demand, private S3 bucket for files                            |
 | Auth           | Cognito (Google, e-mail and password, passkeys); roles from Cognito groups |
@@ -22,7 +22,7 @@ automatic API kill switch at 10 EUR.
 ## Layout
 
 ```
-frontend/   landing (Astro), design tokens; dashboard (React) from Phase 2c
+frontend/   landing (Astro), dashboard (React), design tokens, typed API client
 backend/    FastAPI core and one router per app, Cognito triggers
 infra/      CDK app: tiagosr_infra/ (base stack, stacks, constructs), functions/, tests/
 local/      local stand-ins for AWS (DynamoDB Local)
@@ -60,7 +60,8 @@ No AWS account is needed for any of that: synth uses a fake account id.
 ## Deploying
 
 The first deploy is done once by hand: [first-deploy runbook](docs/runbooks/first-deploy.md).
-After that, every merge to `main` deploys through GitHub Actions.
+After that, every merge to `main` deploys through GitHub Actions. Releases are git tags:
+[release runbook](docs/runbooks/release.md), [changelog](CHANGELOG.md).
 
 ## Operations
 

@@ -37,6 +37,10 @@ export function ListPage<D>({ app }: { app: ListApp<D> }) {
   return <ListView app={app} list={list.data} />;
 }
 
+function rank<D>(app: ListApp<D>, entry: { data: D }): number {
+  return app.first?.(entry.data) ? 1 : 0;
+}
+
 function ListView<D>({ app, list }: { app: ListApp<D>; list: ListMeta }) {
   const api = app.api(useApi());
   const queryClient = useQueryClient();
@@ -82,7 +86,9 @@ function ListView<D>({ app, list }: { app: ListApp<D>; list: ListMeta }) {
     },
   });
 
-  const items = entries.data?.pages.flatMap((page) => page.items) ?? [];
+  const loaded = entries.data?.pages.flatMap((page) => page.items) ?? [];
+  // A stable sort: entries an app puts first (pinned notes) keep their order among themselves.
+  const items = app.first ? [...loaded].sort((a, b) => rank(app, b) - rank(app, a)) : loaded;
 
   return (
     <>

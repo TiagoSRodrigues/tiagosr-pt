@@ -88,6 +88,15 @@ export async function mockApi(page: Page) {
     }),
   );
 
+  const notes = new ListsMock(
+    people,
+    {
+      name: "Tiago's notebook",
+      data: { title: 'Reading list', body: '- [x] Clean Architecture', tags: ['books'] },
+    },
+    () => ({ status: 404, body: { title: 'Not Found', status: 404, detail: 'Not found.' } }),
+  );
+
   await page.route('**/config.json', (route) =>
     json(route, { apiUrl: '/api', auth: { mode: 'local' } }),
   );
@@ -123,6 +132,8 @@ export async function mockApi(page: Page) {
     }
     if (path.startsWith('/v1/movies'))
       return movies.handle(route, request.method(), path.slice(10), body, role);
+    if (path.startsWith('/v1/notes'))
+      return notes.handle(route, request.method(), path.slice(9), body, role);
     if (path.startsWith('/v1/restaurants'))
       return restaurants.handle(route, request.method(), path.slice(15), body, role);
     const roleChange = /^\/v1\/admin\/users\/([^/]+)\/role$/.exec(path);

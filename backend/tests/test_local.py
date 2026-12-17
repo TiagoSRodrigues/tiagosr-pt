@@ -40,3 +40,5 @@ def test_guests_see_the_seeded_demo_lists(aws: None) -> None:
     assert lists[0].entry_count == 3
     restaurants = ListStore("restaurants").lists_for(guest, 10, None).items
     assert [x.name for x in restaurants] == ["Tiago's tables"]
+    notes = ListStore("notes").lists_for(guest, 10, None).items
+    assert [x.name for x in notes] == ["Tiago's notebook"]

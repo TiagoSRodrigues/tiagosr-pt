@@ -17,6 +17,7 @@ ENV = {
     "THINGS_TABLE": "things",
     "MOVIES_TABLE": "movies",
     "RESTAURANTS_TABLE": "restaurants",
+    "NOTES_TABLE": "notes",
     "AWS_REGION": "eu-south-2",
     "AWS_DEFAULT_REGION": "eu-south-2",
     "AWS_ACCESS_KEY_ID": "testing",
