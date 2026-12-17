@@ -12,3 +12,4 @@ a changed decision gets a new record that supersedes the old one.
 | [0005](0005-github-oidc.md)                 | GitHub Actions deploys through OIDC          |
 | [0006](0006-design-system-and-landing.md)   | Design system tokens and the landing page    |
 | [0007](0007-sign-in-and-api.md)             | Sign-in, roles and the API                   |
+| [0008](0008-shared-lists-core.md)           | Shared lists core                            |

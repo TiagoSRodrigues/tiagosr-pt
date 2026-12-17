@@ -119,6 +119,35 @@ class ApiStack(TiagosrStack):
             )
         )
 
+        files = StandardFunction(
+            self,
+            "FilesFunction",
+            name="api-files",
+            code=code,
+            handler="portal.apps.files.handler.handler",
+            description="/v1/files: presigned uploads and downloads",
+            environment={
+                **env,
+                "FILES_TABLE": data.files_table.table_name,
+                "FILES_BUCKET": data.files_bucket.bucket_name,
+            },
+        )
+        data.files_table.grant(files.role, "dynamodb:PutItem", "dynamodb:UpdateItem")
+        # Presigned URLs carry the function's permissions: only people's own folders.
+        files.role.add_to_policy(
+            iam.PolicyStatement(
+                actions=["s3:PutObject", "s3:GetObject"],
+                resources=[data.files_bucket.arn_for_objects("users/*")],
+            )
+        )
+        Validations.of(files.role).acknowledge(
+            Acknowledgment(
+                id="AwsSolutions-IAM5",
+                reason="Objects under users/ only; each key is built server-side from the "
+                "caller's own id and S3 enforces it through the presigned policy.",
+            )
+        )
+
         certificate = acm.Certificate(
             self,
             "ApiCertificate",
@@ -162,7 +191,7 @@ class ApiStack(TiagosrStack):
                 max_age=Duration.days(1),
             ),
         )
-        for app, fn in (("me", me), ("admin", admin)):
+        for app, fn in (("me", me), ("admin", admin), ("files", files)):
             integration = integrations.HttpLambdaIntegration(
                 f"{app.title()}Integration", fn.function
             )
