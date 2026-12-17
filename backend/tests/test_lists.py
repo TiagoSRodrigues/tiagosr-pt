@@ -210,7 +210,7 @@ def test_paging_newest_first_and_cursor_bound_to_list(things: TestClient) -> Non
 
 
 def test_idempotency_key_creates_once(things: TestClient) -> None:
-    headers = {**auth("user"), "Idempotency-Key": "abc12345-retry"}
+    headers = {**auth("user"), "Idempotency-Key": "a" * 16}
     one = things.post(f"{P}/lists", json={"name": "Once"}, headers=headers).json()
     two = things.post(f"{P}/lists", json={"name": "Once"}, headers=headers).json()
     assert one == two
