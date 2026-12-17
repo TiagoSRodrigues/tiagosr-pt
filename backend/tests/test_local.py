@@ -25,7 +25,7 @@ def test_seed_refuses_to_run_outside_local(aws: None, monkeypatch: pytest.Monkey
         main()
 
 
-def test_guests_see_the_seeded_demo_list(aws: None) -> None:
+def test_guests_see_the_seeded_demo_lists(aws: None) -> None:
     from portal.core.auth import Principal, Role
     from portal.core.lists import ListStore
     from portal.local_seed import create_tables, seed_demo_lists, seed_users
@@ -38,3 +38,5 @@ def test_guests_see_the_seeded_demo_list(aws: None) -> None:
     lists = ListStore("movies").lists_for(guest, 10, None).items
     assert [x.name for x in lists] == ["Tiago's picks"]
     assert lists[0].entry_count == 3
+    restaurants = ListStore("restaurants").lists_for(guest, 10, None).items
+    assert [x.name for x in restaurants] == ["Tiago's tables"]

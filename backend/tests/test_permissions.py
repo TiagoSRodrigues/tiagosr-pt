@@ -19,6 +19,7 @@ LIST = "0" * 12 + "a" * 14
 ENTRY = "0" * 12 + "b" * 14
 SUGGESTION = "0" * 12 + "c" * 14
 M = "/v1/movies"
+R = "/v1/restaurants"
 PLACEHOLDERS = {
     GUEST: "{user_id}",
     LIST: "{list_id}",
@@ -34,10 +35,11 @@ def _template(path: str) -> str:
     return path
 
 
-def _list_app(p: str) -> list[tuple[str, str, dict[str, Any] | None, tuple[int, int, int, int]]]:
+def _list_app(
+    p: str, entry: dict[str, Any]
+) -> list[tuple[str, str, dict[str, Any] | None, tuple[int, int, int, int]]]:
     """The rows every list app gets from lists_router. Unknown lists answer 404, never 403,
     so their existence does not leak; guests are refused every write first."""
-    entry = {"title": "x"}
     hidden = (401, 404, 404, 404)
     write = (401, 403, 404, 404)
     return [
@@ -84,9 +86,12 @@ MATRIX: list[tuple[str, str, dict[str, Any] | None, tuple[int, int, int, int]]] 
         (401, 403, 201, 201),
     ),
     ("GET", f"/v1/files/download?key={USER_FILE}", None, (401, 404, 200, 200)),
-    *_list_app(M),
+    *_list_app(M, {"title": "x"}),
     # TMDB is not configured in tests: signed-in writers reach it and get 503.
     ("GET", f"{M}/search?q=dune", None, (401, 403, 503, 503)),
+    *_list_app(R, {"name": "x"}),
+    # Google Places is not configured in tests either.
+    ("GET", f"{R}/search?q=sushi", None, (401, 403, 503, 503)),
 ]
 ROLES = (None, "guest", "user", "admin")
 

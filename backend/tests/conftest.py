@@ -16,6 +16,7 @@ ENV = {
     "FILES_BUCKET": "test-files",
     "THINGS_TABLE": "things",
     "MOVIES_TABLE": "movies",
+    "RESTAURANTS_TABLE": "restaurants",
     "AWS_REGION": "eu-south-2",
     "AWS_DEFAULT_REGION": "eu-south-2",
     "AWS_ACCESS_KEY_ID": "testing",

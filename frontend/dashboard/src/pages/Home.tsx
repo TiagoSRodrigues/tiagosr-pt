@@ -42,7 +42,7 @@ export function Home() {
       {session?.role !== 'guest' && (
         <Card title="Coming soon" className="mt-8">
           <p className="text-body-md text-on-surface-variant">
-            Restaurants and notes, each with lists you can share, like movies.
+            Notes, in markdown, that you can share like your lists.
           </p>
         </Card>
       )}

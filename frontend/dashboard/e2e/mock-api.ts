@@ -49,7 +49,44 @@ export async function mockApi(page: Page) {
     placesDailyCap: 100,
   };
   const people = (['admin', 'user', 'guest'] as Role[]).map(profile);
-  const movies = new ListsMock(people);
+  const movies = new ListsMock(
+    people,
+    {
+      name: "Tiago's picks",
+      data: { title: 'Arrival', mediaType: 'movie', year: 2016, status: 'watched', rating: 4.5 },
+    },
+    () => ({
+      status: 503,
+      body: {
+        title: 'Service Unavailable',
+        status: 503,
+        detail: 'Movie search is not set up yet. Add the entry by hand.',
+      },
+    }),
+  );
+  const restaurants = new ListsMock(
+    people,
+    {
+      name: "Tiago's tables",
+      data: { name: 'Cervejaria do Bairro', city: 'Lisboa', cuisine: 'Seafood', status: 'visited' },
+    },
+    () => ({
+      status: 200,
+      body: {
+        items: [
+          {
+            placeId: 'ChIJ-flores',
+            name: 'Taberna das Flores',
+            address: 'Rua das Flores 103, 1200-194 Lisboa, Portugal',
+            latitude: 38.71,
+            longitude: -9.14,
+            mapsUrl: 'https://maps.google.com/?cid=1',
+            cuisine: 'Portuguese restaurant',
+          },
+        ],
+      },
+    }),
+  );
 
   await page.route('**/config.json', (route) =>
     json(route, { apiUrl: '/api', auth: { mode: 'local' } }),
@@ -86,6 +123,8 @@ export async function mockApi(page: Page) {
     }
     if (path.startsWith('/v1/movies'))
       return movies.handle(route, request.method(), path.slice(10), body, role);
+    if (path.startsWith('/v1/restaurants'))
+      return restaurants.handle(route, request.method(), path.slice(15), body, role);
     const roleChange = /^\/v1\/admin\/users\/([^/]+)\/role$/.exec(path);
     if (roleChange) {
       const person = people.find((p) => p.userId === roleChange[1]);
@@ -130,10 +169,14 @@ class ListsMock {
   }[] = [];
   private n = 0;
 
-  constructor(private people: Person[]) {
+  constructor(
+    private people: Person[],
+    demo: { name: string; data: unknown },
+    private search: () => { status: number; body: unknown },
+  ) {
     this.lists.push({
       listId: this.id(),
-      name: "Tiago's picks",
+      name: demo.name,
       description: 'A demo',
       ownerId: IDS.admin,
       demo: true,
@@ -142,13 +185,7 @@ class ListsMock {
       entries: [
         {
           entryId: this.id(),
-          data: {
-            title: 'Arrival',
-            mediaType: 'movie',
-            year: 2016,
-            status: 'watched',
-            rating: 4.5,
-          },
+          data: demo.data,
           version: 1,
           createdBy: IDS.admin,
         },
@@ -197,16 +234,10 @@ class ListsMock {
       );
     const missing = () =>
       json(route, { title: 'Not Found', status: 404, detail: 'No such list.' }, 404);
-    if (path === '/search') {
-      return json(
-        route,
-        {
-          title: 'Service Unavailable',
-          status: 503,
-          detail: 'Movie search is not set up yet. Add the entry by hand.',
-        },
-        503,
-      );
+    if (path.startsWith('/search')) {
+      if (!writer) return deny();
+      const result = this.search();
+      return json(route, result.body, result.status);
     }
     if (path === '/lists' && method === 'GET') {
       const mine = this.lists.filter((l) => (role === 'guest' ? l.demo : l.members.has(me)));

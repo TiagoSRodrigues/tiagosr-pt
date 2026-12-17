@@ -61,29 +61,47 @@ def seed_users() -> None:
         )
 
 
-DEMO_MOVIES = [
+DEMO_MOVIES: list[dict[str, Any]] = [
     {"title": "Arrival", "mediaType": "movie", "year": 2016, "status": "watched", "rating": 4.5},
     {"title": "Severance", "mediaType": "tv", "year": 2022, "status": "watched", "rating": 5},
     {"title": "Perfect Days", "mediaType": "movie", "year": 2023, "status": "to-watch"},
 ]
 
 
+DEMO_RESTAURANTS: list[dict[str, Any]] = [
+    {
+        "name": "Cervejaria do Bairro",
+        "city": "Lisboa",
+        "cuisine": "Seafood",
+        "price": 2,
+        "status": "visited",
+        "rating": 4.5,
+    },
+    {"name": "Tasca da Esquina", "city": "Lisboa", "cuisine": "Portuguese", "status": "to-visit"},
+]
+DEMO_LISTS: list[tuple[str, str, str, list[dict[str, Any]]]] = [
+    ("MOVIES_TABLE", "Tiago's picks", "A few favourites, to show how lists work.", DEMO_MOVIES),
+    ("RESTAURANTS_TABLE", "Tiago's tables", "Places worth the trip.", DEMO_RESTAURANTS),
+]
+
+
 def seed_demo_lists() -> None:
-    """A demo movies list for guests, owned by the admin, once."""
-    table_name = os.environ.get("MOVIES_TABLE")
-    if not table_name:
-        return
+    """A demo list per app for guests, owned by the admin, once."""
     from .core.auth import Principal, Role
     from .core.lists import ListStore
 
-    store = ListStore(table_name)
     admin = Principal(user_id=SEED_USERS["admin"][0], role=Role.ADMIN, username="admin")
-    if store.lists_for(admin, 1, None).items:
-        return
-    demo = store.create(admin, "Tiago's picks", "A few favourites, to show how lists work.")
-    for movie in DEMO_MOVIES:
-        store.insert_entry(demo.list_id, movie, created_by=admin.user_id)
-    store.update(admin, demo.list_id, demo.version, {"demo": True})
+    for variable, name, description, entries in DEMO_LISTS:
+        table_name = os.environ.get(variable)
+        if not table_name:
+            continue
+        store = ListStore(table_name)
+        if store.lists_for(admin, 1, None).items:
+            continue
+        demo = store.create(admin, name, description)
+        for entry in entries:
+            store.insert_entry(demo.list_id, entry, created_by=admin.user_id)
+        store.update(admin, demo.list_id, demo.version, {"demo": True})
 
 
 def main() -> None:

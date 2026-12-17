@@ -1,5 +1,13 @@
 import type { Role } from '@tiagosr/api-client';
-import { Clapperboard, House, LogOut, Palette, ShieldCheck, UserRound } from 'lucide-react';
+import {
+  Clapperboard,
+  House,
+  LogOut,
+  Palette,
+  ShieldCheck,
+  UserRound,
+  UtensilsCrossed,
+} from 'lucide-react';
 import { NavLink, Outlet } from 'react-router';
 
 import { useAuth } from '../auth/AuthProvider.tsx';
@@ -16,6 +24,12 @@ interface NavItem {
 export const NAV: NavItem[] = [
   { to: '/', label: 'Home', icon: House, roles: ['admin', 'user', 'guest'] },
   { to: '/movies', label: 'Movies', icon: Clapperboard, roles: ['admin', 'user', 'guest'] },
+  {
+    to: '/restaurants',
+    label: 'Restaurants',
+    icon: UtensilsCrossed,
+    roles: ['admin', 'user', 'guest'],
+  },
   { to: '/profile', label: 'Profile', icon: UserRound, roles: ['admin', 'user', 'guest'] },
   { to: '/admin', label: 'Admin', icon: ShieldCheck, roles: ['admin'] },
   { to: '/styleguide', label: 'Style guide', icon: Palette, roles: ['admin', 'user', 'guest'] },

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
 from aws_cdk.assertions import Template
 from tiagosr_infra.naming import resource_name
 
@@ -45,7 +46,7 @@ def _actions(statements: list[dict[str, Any]]) -> set[str]:
 
 def test_tables_are_on_demand_recoverable_and_retained(templates: dict[str, Template]) -> None:
     tables = templates["Data"].find_resources("AWS::DynamoDB::GlobalTable")
-    assert len(tables) == 4
+    assert len(tables) == 5
     for table in tables.values():
         assert table["DeletionPolicy"] == "Retain"
         props = table["Properties"]
@@ -171,6 +172,8 @@ def test_every_route_needs_a_cognito_token(templates: dict[str, Template]) -> No
         "ANY /v1/files/{proxy+}",
         "ANY /v1/movies",
         "ANY /v1/movies/{proxy+}",
+        "ANY /v1/restaurants",
+        "ANY /v1/restaurants/{proxy+}",
     }
     for route in routes.values():
         assert route["Properties"]["AuthorizationType"] == "JWT"
@@ -232,22 +235,32 @@ def test_files_function_reaches_only_user_folders(templates: dict[str, Template]
     )
 
 
-def test_movies_function_reads_only_its_secret(templates: dict[str, Template]) -> None:
+@pytest.mark.parametrize(
+    ("app", "param", "variable", "other"),
+    [
+        ("movies", "tmdb-api-key", "TMDB_API_KEY", "restaurants"),
+        ("restaurants", "places-api-key", "PLACES_API_KEY", "movies"),
+    ],
+)
+def test_list_app_functions_read_only_their_secret_and_table(
+    templates: dict[str, Template], app: str, param: str, variable: str, other: str
+) -> None:
     api = templates["Api"]
-    role = resource_name(ACCOUNT, "eu-south-2", "iam", "fn-api-movies")
+    role = resource_name(ACCOUNT, "eu-south-2", "iam", f"fn-api-{app}")
     statements = _statements(api, role)
     ssm = [s for s in statements if "ssm:" in str(s["Action"])]
     assert _actions(ssm) == {"ssm:GetParameter"}
-    assert "tiagosr_param_tmdb-api-key" in str(ssm[0]["Resource"])
+    assert f"tiagosr_param_{param}" in str(ssm[0]["Resource"])
     assert "*" not in str(ssm[0]["Resource"])
     assert not any(
         "cognito-idp:" in str(s["Action"]) or "s3:" in str(s["Action"]) for s in statements
     )
+    assert f"_db_{other}" not in str(statements)
     fn = next(
         f["Properties"]
         for f in api.find_resources("AWS::Lambda::Function").values()
-        if f["Properties"]["Handler"] == "portal.apps.movies.handler.handler"
+        if f["Properties"]["Handler"] == f"portal.apps.{app}.handler.handler"
     )
     variables = fn["Environment"]["Variables"]
-    assert variables["TMDB_API_KEY_PARAM"].endswith("_tiagosr_param_tmdb-api-key")
-    assert "TMDB_API_KEY" not in variables
+    assert variables[f"{variable}_PARAM"].endswith(f"_tiagosr_param_{param}")
+    assert variable not in variables

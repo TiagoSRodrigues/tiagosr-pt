@@ -23,11 +23,12 @@ def document() -> dict[str, object]:
     from .apps.files.router import router as files
     from .apps.me.router import router as me
     from .apps.movies.router import router as movies
+    from .apps.restaurants.router import router as restaurants
     from .core import errors
 
     app = FastAPI(title="tiagosr.pt API", version="1")
     errors.install(app)
-    for router in (me, admin, files, movies):
+    for router in (me, admin, files, movies, restaurants):
         app.include_router(router)
     return get_openapi(title=app.title, version=app.version, routes=app.routes)
 
