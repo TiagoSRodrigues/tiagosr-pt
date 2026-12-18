@@ -35,6 +35,10 @@ jobs:
       - run: uv run --frozen ruff check .
       - run: uv run --frozen mypy
       - run: uv run --frozen pytest
+      - name: API client document is up to date (run `make openapi` if this fails)
+        run: |
+          cd backend && uv run --frozen python -m portal.openapi > "$RUNNER_TEMP/openapi.json"
+          diff -u ../frontend/packages/api-client/openapi.json "$RUNNER_TEMP/openapi.json"
       - name: shellcheck
         run: uvx --from shellcheck-py==0.12.0.1 shellcheck -x -P scripts scripts/*.sh
 
@@ -76,10 +80,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Design tokens are up to date
         run: pnpm --filter @tiagosr/design-tokens build
+      - name: API client types are up to date
+        run: pnpm --filter @tiagosr/api-client build
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
-      - run: pnpm --filter @tiagosr/landing build
+      - run: pnpm --filter @tiagosr/landing --filter @tiagosr/dashboard build
 
   e2e:
     name: End to end, accessibility and Lighthouse
@@ -95,10 +101,12 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @tiagosr/landing build
+      - run: pnpm --filter @tiagosr/landing --filter @tiagosr/dashboard build
       - run: pnpm --filter @tiagosr/landing exec playwright install --with-deps chromium
-      - name: Playwright (CSP, axe, theme, 404)
+      - name: Playwright, landing (CSP, axe, theme, 404)
         run: pnpm --filter @tiagosr/landing e2e
+      - name: Playwright, dashboard (CSP, axe, roles, sign-in)
+        run: pnpm --filter @tiagosr/dashboard e2e
       - name: Lighthouse
         run: pnpm --filter @tiagosr/landing lighthouse
       - if: failure()
@@ -107,6 +115,7 @@ jobs:
           name: e2e-reports
           path: |
             frontend/landing/test-results/
+            frontend/dashboard/test-results/
             frontend/landing/.lighthouseci/
           retention-days: 7
 

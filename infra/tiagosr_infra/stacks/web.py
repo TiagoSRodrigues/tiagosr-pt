@@ -27,6 +27,8 @@ from ..config import Settings
 REPO_ROOT = Path(__file__).resolve().parents[3]
 LANDING_HEADERS = REPO_ROOT / "frontend" / "landing" / "security-headers.json"
 LANDING_PREFIX = "landing"
+APP_HEADERS = REPO_ROOT / "frontend" / "dashboard" / "security-headers.json"
+APP_PREFIX = "app"
 
 # Viewer-request function: www -> apex redirect, and /path or /path/ -> /path/index.html
 # (S3 through OAC has no directory indexes).
@@ -46,6 +48,19 @@ function handler(event) {
     request.uri = uri + 'index.html';
   } else if (uri.substring(uri.lastIndexOf('/') + 1).indexOf('.') === -1) {
     request.uri = uri + '/index.html';
+  }
+  return request;
+}
+""".strip()
+
+
+# The dashboard routes in the browser: any path that is not a file gets index.html.
+SPA_FUNCTION = """
+function handler(event) {
+  var request = event.request;
+  var last = request.uri.substring(request.uri.lastIndexOf('/') + 1);
+  if (last.indexOf('.') === -1) {
+    request.uri = '/index.html';
   }
   return request;
 }
@@ -108,46 +123,8 @@ class WebStack(TiagosrStack):
             )
         )
 
-        headers = json.loads(LANDING_HEADERS.read_text())
-        headers_policy = cloudfront.ResponseHeadersPolicy(
-            self,
-            "LandingHeaders",
-            response_headers_policy_name=self._name("cdn", "landing-headers"),
-            comment="Security headers for tiagosr.pt",
-            security_headers_behavior=cloudfront.ResponseSecurityHeadersBehavior(
-                content_security_policy=cloudfront.ResponseHeadersContentSecurityPolicy(
-                    content_security_policy=content_security_policy(), override=True
-                ),
-                strict_transport_security=cloudfront.ResponseHeadersStrictTransportSecurity(
-                    access_control_max_age=Duration.seconds(63072000),
-                    include_subdomains=True,
-                    preload=True,
-                    override=True,
-                ),
-                content_type_options=cloudfront.ResponseHeadersContentTypeOptions(override=True),
-                frame_options=cloudfront.ResponseHeadersFrameOptions(
-                    frame_option=cloudfront.HeadersFrameOption.DENY, override=True
-                ),
-                referrer_policy=cloudfront.ResponseHeadersReferrerPolicy(
-                    referrer_policy=cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
-                    override=True,
-                ),
-            ),
-            custom_headers_behavior=cloudfront.ResponseCustomHeadersBehavior(
-                custom_headers=[
-                    cloudfront.ResponseCustomHeader(
-                        header="Permissions-Policy",
-                        value=headers["permissionsPolicy"],
-                        override=True,
-                    ),
-                    cloudfront.ResponseCustomHeader(
-                        header="Cross-Origin-Opener-Policy",
-                        value=headers["crossOriginOpenerPolicy"],
-                        override=True,
-                    ),
-                ]
-            ),
-            remove_headers=["Server"],
+        headers_policy = self._headers_policy(
+            "LandingHeaders", "landing-headers", LANDING_HEADERS, f"Security headers for {domain}"
         )
 
         rewrite = cloudfront.Function(
@@ -209,7 +186,126 @@ class WebStack(TiagosrStack):
             ],
         )
         Tags.of(self.distribution).add("Name", distribution_name)
-        Validations.of(self.distribution).acknowledge(
+        self._acknowledge_distribution(self.distribution)
+
+        self.app_distribution = self._dashboard(certificate)
+
+        CfnOutput(self, "SiteBucketName", value=self.bucket.bucket_name)
+        CfnOutput(self, "LandingDistributionId", value=self.distribution.distribution_id)
+        CfnOutput(
+            self,
+            "LandingDistributionDomain",
+            value=self.distribution.distribution_domain_name,
+            description="Point tiagosr.pt and www.tiagosr.pt here (Cloudflare, DNS only)",
+        )
+        CfnOutput(self, "AppDistributionId", value=self.app_distribution.distribution_id)
+        CfnOutput(
+            self,
+            "AppDistributionDomain",
+            value=self.app_distribution.distribution_domain_name,
+            description=f"Point app.{domain} here (Cloudflare, DNS only)",
+        )
+
+    def _dashboard(self, certificate: acm.ICertificate) -> cloudfront.Distribution:
+        """app.tiagosr.pt: the dashboard, a single-page app under the bucket's app/ prefix."""
+        domain = f"app.{self.settings.domain}"
+        spa = cloudfront.Function(
+            self,
+            "AppRewrite",
+            function_name=self._name("cdn", "app-rewrite"),
+            comment="Serve index.html for app routes; files as they are",
+            code=cloudfront.FunctionCode.from_inline(SPA_FUNCTION),
+            runtime=cloudfront.FunctionRuntime.JS_2_0,
+        )
+        name = self._name("cdn", "app")
+        distribution = cloudfront.Distribution(
+            self,
+            "App",
+            comment=name,
+            default_behavior=cloudfront.BehaviorOptions(
+                origin=origins.S3BucketOrigin.with_origin_access_control(
+                    self.bucket,
+                    origin_path=f"/{APP_PREFIX}",
+                    origin_access_control=cloudfront.S3OriginAccessControl(
+                        self,
+                        "AppOac",
+                        origin_access_control_name=self._name("cdn", "app-oac"),
+                        description=f"{domain} reads the site bucket",
+                    ),
+                ),
+                viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+                cache_policy=cloudfront.CachePolicy.CACHING_OPTIMIZED,
+                response_headers_policy=self._headers_policy(
+                    "AppHeaders", "app-headers", APP_HEADERS, f"Security headers for {domain}"
+                ),
+                compress=True,
+                function_associations=[
+                    cloudfront.FunctionAssociation(
+                        function=spa, event_type=cloudfront.FunctionEventType.VIEWER_REQUEST
+                    )
+                ],
+            ),
+            domain_names=[domain],
+            certificate=certificate,
+            minimum_protocol_version=cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021,
+            http_version=cloudfront.HttpVersion.HTTP2_AND_3,
+            price_class=cloudfront.PriceClass.PRICE_CLASS_100,
+            default_root_object="index.html",
+        )
+        Tags.of(distribution).add("Name", name)
+        self._acknowledge_distribution(distribution)
+        return distribution
+
+    def _headers_policy(
+        self, construct_id: str, name: str, config_path: Path, comment: str
+    ) -> cloudfront.ResponseHeadersPolicy:
+        """Security headers from a site's security-headers.json (the local servers read the
+        same file)."""
+        headers = json.loads(config_path.read_text())
+        return cloudfront.ResponseHeadersPolicy(
+            self,
+            construct_id,
+            response_headers_policy_name=self._name("cdn", name),
+            comment=comment,
+            security_headers_behavior=cloudfront.ResponseSecurityHeadersBehavior(
+                content_security_policy=cloudfront.ResponseHeadersContentSecurityPolicy(
+                    content_security_policy=content_security_policy(config_path), override=True
+                ),
+                strict_transport_security=cloudfront.ResponseHeadersStrictTransportSecurity(
+                    access_control_max_age=Duration.seconds(63072000),
+                    include_subdomains=True,
+                    preload=True,
+                    override=True,
+                ),
+                content_type_options=cloudfront.ResponseHeadersContentTypeOptions(override=True),
+                frame_options=cloudfront.ResponseHeadersFrameOptions(
+                    frame_option=cloudfront.HeadersFrameOption.DENY, override=True
+                ),
+                referrer_policy=cloudfront.ResponseHeadersReferrerPolicy(
+                    referrer_policy=cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
+                    override=True,
+                ),
+            ),
+            custom_headers_behavior=cloudfront.ResponseCustomHeadersBehavior(
+                custom_headers=[
+                    cloudfront.ResponseCustomHeader(
+                        header="Permissions-Policy",
+                        value=headers["permissionsPolicy"],
+                        override=True,
+                    ),
+                    cloudfront.ResponseCustomHeader(
+                        header="Cross-Origin-Opener-Policy",
+                        value=headers["crossOriginOpenerPolicy"],
+                        override=True,
+                    ),
+                ]
+            ),
+            remove_headers=["Server"],
+        )
+
+    @staticmethod
+    def _acknowledge_distribution(distribution: cloudfront.Distribution) -> None:
+        Validations.of(distribution).acknowledge(
             Acknowledgment(
                 id="AwsSolutions-CFR1",
                 reason="A public portfolio: no reason to block any country.",
@@ -223,13 +319,4 @@ class WebStack(TiagosrStack):
                 id="AwsSolutions-CFR3",
                 reason="Access logs cost money and the site has no tracking by design.",
             ),
-        )
-
-        CfnOutput(self, "SiteBucketName", value=self.bucket.bucket_name)
-        CfnOutput(self, "LandingDistributionId", value=self.distribution.distribution_id)
-        CfnOutput(
-            self,
-            "LandingDistributionDomain",
-            value=self.distribution.distribution_domain_name,
-            description="Point tiagosr.pt and www.tiagosr.pt here (Cloudflare, DNS only)",
         )

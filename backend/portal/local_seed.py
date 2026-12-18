@@ -61,11 +61,37 @@ def seed_users() -> None:
         )
 
 
+DEMO_MOVIES = [
+    {"title": "Arrival", "mediaType": "movie", "year": 2016, "status": "watched", "rating": 4.5},
+    {"title": "Severance", "mediaType": "tv", "year": 2022, "status": "watched", "rating": 5},
+    {"title": "Perfect Days", "mediaType": "movie", "year": 2023, "status": "to-watch"},
+]
+
+
+def seed_demo_lists() -> None:
+    """A demo movies list for guests, owned by the admin, once."""
+    table_name = os.environ.get("MOVIES_TABLE")
+    if not table_name:
+        return
+    from .core.auth import Principal, Role
+    from .core.lists import ListStore
+
+    store = ListStore(table_name)
+    admin = Principal(user_id=SEED_USERS["admin"][0], role=Role.ADMIN, username="admin")
+    if store.lists_for(admin, 1, None).items:
+        return
+    demo = store.create(admin, "Tiago's picks", "A few favourites, to show how lists work.")
+    for movie in DEMO_MOVIES:
+        store.insert_entry(demo.list_id, movie, created_by=admin.user_id)
+    store.update(admin, demo.list_id, demo.version, {"demo": True})
+
+
 def main() -> None:
     if not get_config().is_local:
         raise SystemExit("portal.local_seed is for STAGE=local only")
     create_tables()
     seed_users()
+    seed_demo_lists()
     print("Local tables ready; sign in as admin, user or guest at POST /local/login")
 
 

@@ -13,8 +13,9 @@ export function scriptHash(path) {
   return `'sha256-${createHash('sha256').update(content).digest('base64')}'`;
 }
 
-export function securityHeaders() {
-  const config = JSON.parse(readFileSync(join(here, '..', 'security-headers.json'), 'utf8'));
+/** @param {string} [configPath] security-headers.json of the site (default: the landing page). */
+export function securityHeaders(configPath = join(here, '..', 'security-headers.json')) {
+  const config = JSON.parse(readFileSync(configPath, 'utf8'));
   const directives = structuredClone(config.contentSecurityPolicy);
   directives['script-src'].push(...config.inlineScripts.map(scriptHash));
   const csp = Object.entries(directives)
