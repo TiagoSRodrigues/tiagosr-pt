@@ -24,13 +24,17 @@ depends on.
 | --- | --- | --- | --- | --- |
 | `Ops` | us-east-1 | backend | budgets, kill switch, anomaly detection, alarms, GitHub OIDC roles | 0 |
 | `Cert` | us-east-1 | frontend | certificate for tiagosr.pt and *.tiagosr.pt | 0 |
-| `Auth` | eu-south-2 | auth | Cognito user pool, Managed Login | 2 |
-| `Data` | eu-south-2 | database | tables, files bucket | 2 |
-| `Api` | eu-south-2 | api | HTTP API, Lambdas, api.tiagosr.pt certificate | 2 |
-| `Web` | eu-south-2 | frontend | site bucket, CloudFront for tiagosr.pt (app.tiagosr.pt in Phase 2) | 1 |
+| `Web` | eu-south-2 | frontend | site bucket, CloudFront for tiagosr.pt (app.tiagosr.pt in Phase 2c) | 1 |
+| `Data` | eu-south-2 | database | users and settings tables, files bucket | 2 |
+| `Auth` | eu-south-2 | auth | Cognito user pool, groups, triggers, Managed Login on auth.tiagosr.pt | 2 |
+| `Api` | eu-south-2 | api | HTTP API on api.tiagosr.pt, its certificate, one Lambda per app | 2 |
 
-Order: `Ops` and `Cert` first, then `Auth` and `Data`, then `Api`, then `Web`. `Web` reads the
-us-east-1 certificate ARN through a native cross-region reference (`Fn::GetStackOutput`).
+Order: `Ops`, `Cert`, `Web`, `Data`, `Auth`, `Api`. `Web` and `Auth` read the us-east-1
+certificate ARN through a native cross-region reference (`Fn::GetStackOutput`); `Auth` waits for
+`Web` because Cognito needs `tiagosr.pt` to resolve before it accepts `auth.tiagosr.pt`.
+
+Backend functions share one asset: `backend/portal` plus its dependencies, installed by uv as
+arm64 wheels during synth (no Docker). Tests skip bundling.
 
 ## Context values
 
@@ -42,6 +46,7 @@ us-east-1 certificate ARN through a native cross-region reference (`Fn::GetStack
 | `monitoring`, `autoShutdown`, `patch`, `app` | `basic`, `false`, `scheduled`, `tiagosr` | tag values |
 | `githubOidcProviderArn` | none | reuse an existing GitHub OIDC provider |
 | `anomalyMonitorArn` | none | reuse an existing cost anomaly monitor |
+| `googleIdp` | `false` | show Google on the sign-in page; set after `scripts/google-idp.sh` |
 
 The alert e-mail address is not a context value: it is read at deploy time from the SSM
 parameter `<hashes>_tiagosr_param_alert-email` in us-east-1, so it never appears in a

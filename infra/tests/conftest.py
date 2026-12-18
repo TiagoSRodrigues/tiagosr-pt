@@ -17,6 +17,8 @@ FEATURE_FLAGS: dict[str, Any] = json.loads(
 CONTEXT: dict[str, Any] = {
     **FEATURE_FLAGS,
     "account": "123456789012",
+    # Skip Lambda bundling: tests check templates, not packages.
+    "aws:cdk:bundling-stacks": [],
 }
 
 
