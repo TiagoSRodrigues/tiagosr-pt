@@ -14,7 +14,7 @@
     "format": "prettier --write .",
     "typecheck": "pnpm -r --filter \"./frontend/**\" typecheck",
     "test": "pnpm -r --filter \"./frontend/**\" test",
-    "e2e": "pnpm --filter @tiagosr/landing e2e"
+    "e2e": "pnpm --filter @tiagosr/landing --filter @tiagosr/dashboard e2e"
   },
   "devDependencies": {
     "aws-cdk": "2.1151.0",
@@ -24,7 +24,8 @@
     "prettier-plugin-astro": "1.1.2",
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0",
-    "@types/node": "26.6.12"
+    "@types/node": "26.6.12",
+    "eslint-plugin-react-hooks": "7.1.1"
   },
   "type": "module"
 }
