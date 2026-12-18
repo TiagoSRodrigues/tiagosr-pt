@@ -27,7 +27,7 @@ SEARCH_URLS: dict[MediaType | None, str] = {
 }
 
 
-class SearchResult(BaseModel):
+class TitleSearchResult(BaseModel):
     tmdb_id: int = Field(alias="tmdbId")
     media_type: MediaType = Field(alias="mediaType")
     title: str
@@ -61,15 +61,15 @@ def _year(date: str | None) -> int | None:
     return int(date[:4]) if date and date[:4].isdigit() else None
 
 
-def search(query: str, media_type: MediaType | None, api_key: str) -> list[SearchResult]:
+def search(query: str, media_type: MediaType | None, api_key: str) -> list[TitleSearchResult]:
     data = _get(SEARCH_URLS[media_type], {"query": query, "include_adult": "false"}, api_key)
-    results: list[SearchResult] = []
+    results: list[TitleSearchResult] = []
     for item in data.get("results", [])[:20]:
         kind = media_type or item.get("media_type")
         if kind not in ("movie", "tv"):
             continue  # people, in a multi search
         results.append(
-            SearchResult(
+            TitleSearchResult(
                 tmdb_id=int(item["id"]),
                 media_type=kind,
                 title=str(item.get("title") or item.get("name") or "Untitled")[:200],

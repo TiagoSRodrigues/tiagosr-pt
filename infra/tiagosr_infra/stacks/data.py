@@ -44,6 +44,7 @@ class DataStack(TiagosrStack):
         # App tables: one per app, keys pk/sk, items may expire through expiresAt.
         self.files_table = self.app_table("FilesTable", "files")
         self.movies_table = self.app_table("MoviesTable", "movies")
+        self.restaurants_table = self.app_table("RestaurantsTable", "restaurants")
 
         self.files_bucket = s3.Bucket(
             self,

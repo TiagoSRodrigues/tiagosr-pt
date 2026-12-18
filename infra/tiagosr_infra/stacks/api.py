@@ -174,6 +174,17 @@ class ApiStack(TiagosrStack):
             secrets={"TMDB_API_KEY": self._name("param", "tmdb-api-key")},
         )
 
+        restaurants = self._list_app(
+            "Restaurants",
+            name="restaurants",
+            code=code,
+            env=env,
+            data=data,
+            table=data.restaurants_table,
+            description="/v1/restaurants: restaurant lists, suggestions, Google Places search",
+            secrets={"PLACES_API_KEY": self._name("param", "places-api-key")},
+        )
+
         certificate = acm.Certificate(
             self,
             "ApiCertificate",
@@ -217,7 +228,13 @@ class ApiStack(TiagosrStack):
                 max_age=Duration.days(1),
             ),
         )
-        apps = (("me", me), ("admin", admin), ("files", files), ("movies", movies))
+        apps = (
+            ("me", me),
+            ("admin", admin),
+            ("files", files),
+            ("movies", movies),
+            ("restaurants", restaurants),
+        )
         for app, fn in apps:
             integration = integrations.HttpLambdaIntegration(
                 f"{app.title()}Integration", fn.function

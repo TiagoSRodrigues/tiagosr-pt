@@ -134,6 +134,25 @@ The movies app works without it; people then add titles by hand.
    daily search cap is `tmdbDailyCap` on the admin page.
 4. Locally: `export TMDB_API_KEY=<token>` before `make api`.
 
+### Restaurant search (optional)
+
+The restaurants app works without it; people then add places by hand. Google bills each
+search, so the portal caps it (`placesDailyCap` on the admin page, 100 a day by default,
+and 30 a day per person).
+
+1. Google Cloud console: enable **Places API (New)** and create an **API key**. Restrict it
+   to that one API. It is only called from AWS, so it carries no website restriction.
+2. Set a quota there too (APIs and services, Places API (New), Quotas), such as 100 Text
+   Search requests a day, as a second guard behind the portal cap.
+3. Store it in SSM (eu-south-2); only the restaurants function can read it:
+
+   ```bash
+   aws ssm put-parameter --region eu-south-2 --type SecureString \
+     --name "$(scripts/name.sh param places-api-key)" --value '<api key>'
+   ```
+
+4. Locally: `export PLACES_API_KEY=<key>` before `make api`.
+
 ## 6. Hand over to CI
 
 Set the repository variable `DEPLOY_ENABLED` = `true`. From now on every merge to `main`

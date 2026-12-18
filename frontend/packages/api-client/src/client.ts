@@ -16,7 +16,10 @@ export type Page<T> = { items: T[]; nextCursor?: string | null };
 export type Entry<D> = Omit<Schemas['Entry'], 'data'> & { data: D };
 /** A movie or series. Only the title is required when writing; the server fills defaults. */
 export type Title = Pick<Schemas['Title'], 'title'> & Partial<Omit<Schemas['Title'], 'title'>>;
-export type TitleSearchResult = Schemas['SearchResult'];
+export type TitleSearchResult = Schemas['TitleSearchResult'];
+export type Restaurant = Pick<Schemas['Restaurant'], 'name'> &
+  Partial<Omit<Schemas['Restaurant'], 'name'>>;
+export type PlaceSearchResult = Schemas['PlaceSearchResult'];
 
 /** An RFC 9457 problem, as every API error is shaped. */
 export interface Problem {
@@ -126,6 +129,13 @@ export function createClient(options: ClientOptions) {
       search: (q: string, type?: 'movie' | 'tv') =>
         request<{ items: TitleSearchResult[] }>('GET', '/v1/movies/search', {
           query: { q, type },
+        }),
+    },
+    restaurants: {
+      ...listsApi<Restaurant>(request, '/v1/restaurants'),
+      search: (q: string, lang?: 'en' | 'pt') =>
+        request<{ items: PlaceSearchResult[] }>('GET', '/v1/restaurants/search', {
+          query: { q, lang },
         }),
     },
     local: {

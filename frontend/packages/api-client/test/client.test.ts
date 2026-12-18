@@ -83,4 +83,12 @@ describe('lists', () => {
     expect(calls[1]?.[1].headers).toMatchObject({ 'idempotency-key': 'a'.repeat(16) });
     expect(calls[1]?.[1].body).toBe('{"data":{"title":"Dune"}}');
   });
+
+  it('searches restaurants with a language', async () => {
+    const fetch = fakeFetch(200, { items: [] });
+    const client = createClient({ baseUrl: '', getToken: () => 'x', fetch });
+    await client.restaurants.search('sushi lisboa', 'pt');
+    const calls = fetch.mock.calls as unknown as [string, RequestInit][];
+    expect(calls[0]?.[0]).toBe('/v1/restaurants/search?q=sushi+lisboa&lang=pt');
+  });
 });

@@ -56,11 +56,11 @@ def store() -> ListStore:
 router = lists_router("/v1/movies", store=store, entry_model=Title, tags=["movies"])
 
 
-class SearchResults(BaseModel):
-    items: list[tmdb.SearchResult]
+class TitleSearchResults(BaseModel):
+    items: list[tmdb.TitleSearchResult]
 
 
-@router.get("/search", response_model=SearchResults, response_model_by_alias=True)
+@router.get("/search", response_model=TitleSearchResults, response_model_by_alias=True)
 def search(
     principal: Writer,
     q: Annotated[str, Query(min_length=2, max_length=100)],
@@ -75,4 +75,4 @@ def search(
     movies = table(app_setting("MOVIES_TABLE"))
     daily_limit(movies, principal.user_id, "tmdb", SEARCHES_PER_PERSON_PER_DAY)
     daily_limit(movies, "portal", "tmdb", load_settings().tmdb_daily_cap)
-    return SearchResults(items=tmdb.search(q.strip(), type, key))
+    return TitleSearchResults(items=tmdb.search(q.strip(), type, key))
