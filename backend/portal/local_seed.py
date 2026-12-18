@@ -79,9 +79,20 @@ DEMO_RESTAURANTS: list[dict[str, Any]] = [
     },
     {"name": "Tasca da Esquina", "city": "Lisboa", "cuisine": "Portuguese", "status": "to-visit"},
 ]
+DEMO_NOTES: list[dict[str, Any]] = [
+    {
+        "title": "How this portal is built",
+        "body": "A **serverless** portal on AWS:\n\n- FastAPI on Lambda\n- DynamoDB\n"
+        "- React dashboard on CloudFront\n\nSee [tiagosr.pt](https://tiagosr.pt).",
+        "tags": ["portal", "aws"],
+        "pinned": True,
+    },
+    {"title": "Reading list", "body": "- [ ] The Pragmatic Programmer\n- [x] Clean Architecture"},
+]
 DEMO_LISTS: list[tuple[str, str, str, list[dict[str, Any]]]] = [
     ("MOVIES_TABLE", "Tiago's picks", "A few favourites, to show how lists work.", DEMO_MOVIES),
     ("RESTAURANTS_TABLE", "Tiago's tables", "Places worth the trip.", DEMO_RESTAURANTS),
+    ("NOTES_TABLE", "Tiago's notebook", "Notes in markdown.", DEMO_NOTES),
 ]
 
 

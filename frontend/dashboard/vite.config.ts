@@ -22,6 +22,8 @@ function inlineThemeScript(): Plugin {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), inlineThemeScript()],
+  // The release, from the git tag in CI (TIAGOSR_VERSION, as for the resource tags).
+  define: { __APP_VERSION__: JSON.stringify(process.env.TIAGOSR_VERSION || 'dev') },
   server: { port: 5173, strictPort: true },
   preview: { port: 5173, strictPort: true },
   build: { target: 'es2023', sourcemap: false },

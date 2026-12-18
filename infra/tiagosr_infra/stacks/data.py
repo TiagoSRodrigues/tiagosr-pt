@@ -45,6 +45,7 @@ class DataStack(TiagosrStack):
         self.files_table = self.app_table("FilesTable", "files")
         self.movies_table = self.app_table("MoviesTable", "movies")
         self.restaurants_table = self.app_table("RestaurantsTable", "restaurants")
+        self.notes_table = self.app_table("NotesTable", "notes")
 
         self.files_bucket = s3.Bucket(
             self,

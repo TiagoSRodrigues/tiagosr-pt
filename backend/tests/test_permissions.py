@@ -20,6 +20,7 @@ ENTRY = "0" * 12 + "b" * 14
 SUGGESTION = "0" * 12 + "c" * 14
 M = "/v1/movies"
 R = "/v1/restaurants"
+N = "/v1/notes"
 PLACEHOLDERS = {
     GUEST: "{user_id}",
     LIST: "{list_id}",
@@ -92,6 +93,7 @@ MATRIX: list[tuple[str, str, dict[str, Any] | None, tuple[int, int, int, int]]] 
     *_list_app(R, {"name": "x"}),
     # Google Places is not configured in tests either.
     ("GET", f"{R}/search?q=sushi", None, (401, 403, 503, 503)),
+    *_list_app(N, {"title": "x"}),
 ]
 ROLES = (None, "guest", "user", "admin")
 

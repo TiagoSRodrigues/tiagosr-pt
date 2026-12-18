@@ -214,6 +214,7 @@ export function PageTitle({ children, lead }: { children: ReactNode; lead?: Reac
 export function TextArea({
   label,
   hint,
+  className = '',
   ...props
 }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; hint?: string | undefined }) {
   const id = useId();
@@ -227,7 +228,7 @@ export function TextArea({
         rows={3}
         {...props}
         aria-describedby={hint ? `${id}-hint` : undefined}
-        className="w-full rounded-md border border-outline bg-surface px-3 py-2 text-body-lg text-on-surface"
+        className={`w-full rounded-md border border-outline bg-surface px-3 py-2 text-body-lg text-on-surface ${className}`}
       />
       {hint && (
         <p id={`${id}-hint`} className="text-body-sm text-on-surface-variant">

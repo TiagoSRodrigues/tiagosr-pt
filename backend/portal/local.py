@@ -18,6 +18,7 @@ from .apps.admin.router import router as admin_router
 from .apps.files.router import router as files_router
 from .apps.me.router import router as me_router
 from .apps.movies.router import router as movies_router
+from .apps.notes.router import router as notes_router
 from .apps.restaurants.router import router as restaurants_router
 from .core.app import create_app
 from .core.config import get_config
@@ -62,6 +63,14 @@ if not get_config().is_local:
     raise RuntimeError("portal.local is for STAGE=local only")
 
 app = create_app(
-    [me_router, admin_router, files_router, movies_router, restaurants_router, local_router],
+    [
+        me_router,
+        admin_router,
+        files_router,
+        movies_router,
+        restaurants_router,
+        notes_router,
+        local_router,
+    ],
     title="tiagosr.pt API (local)",
 )

@@ -20,6 +20,7 @@ export type TitleSearchResult = Schemas['TitleSearchResult'];
 export type Restaurant = Pick<Schemas['Restaurant'], 'name'> &
   Partial<Omit<Schemas['Restaurant'], 'name'>>;
 export type PlaceSearchResult = Schemas['PlaceSearchResult'];
+export type Note = Pick<Schemas['Note'], 'title'> & Partial<Omit<Schemas['Note'], 'title'>>;
 
 /** An RFC 9457 problem, as every API error is shaped. */
 export interface Problem {
@@ -138,6 +139,7 @@ export function createClient(options: ClientOptions) {
           query: { q, lang },
         }),
     },
+    notes: listsApi<Note>(request, '/v1/notes'),
     local: {
       /** Local development only: a mock token for a seeded person. */
       login: (as: Role) =>

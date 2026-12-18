@@ -46,7 +46,7 @@ def _actions(statements: list[dict[str, Any]]) -> set[str]:
 
 def test_tables_are_on_demand_recoverable_and_retained(templates: dict[str, Template]) -> None:
     tables = templates["Data"].find_resources("AWS::DynamoDB::GlobalTable")
-    assert len(tables) == 5
+    assert len(tables) == 6
     for table in tables.values():
         assert table["DeletionPolicy"] == "Retain"
         props = table["Properties"]
@@ -174,6 +174,8 @@ def test_every_route_needs_a_cognito_token(templates: dict[str, Template]) -> No
         "ANY /v1/movies/{proxy+}",
         "ANY /v1/restaurants",
         "ANY /v1/restaurants/{proxy+}",
+        "ANY /v1/notes",
+        "ANY /v1/notes/{proxy+}",
     }
     for route in routes.values():
         assert route["Properties"]["AuthorizationType"] == "JWT"
@@ -255,7 +257,9 @@ def test_list_app_functions_read_only_their_secret_and_table(
     assert not any(
         "cognito-idp:" in str(s["Action"]) or "s3:" in str(s["Action"]) for s in statements
     )
-    assert f"_db_{other}" not in str(statements)
+    # Cross-stack references carry the table's logical id: its own table, never another's.
+    assert f"{app.title()}Table" in str(statements)
+    assert f"{other.title()}Table" not in str(statements)
     fn = next(
         f["Properties"]
         for f in api.find_resources("AWS::Lambda::Function").values()
@@ -264,3 +268,12 @@ def test_list_app_functions_read_only_their_secret_and_table(
     variables = fn["Environment"]["Variables"]
     assert variables[f"{variable}_PARAM"].endswith(f"_tiagosr_param_{param}")
     assert variable not in variables
+
+
+def test_notes_function_has_no_secrets(templates: dict[str, Template]) -> None:
+    api = templates["Api"]
+    statements = _statements(api, resource_name(ACCOUNT, "eu-south-2", "iam", "fn-api-notes"))
+    assert not any("ssm:" in str(s["Action"]) for s in statements)
+    assert "NotesTable" in str(statements)
+    assert "MoviesTable" not in str(statements)
+    assert "RestaurantsTable" not in str(statements)

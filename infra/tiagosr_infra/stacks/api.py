@@ -185,6 +185,16 @@ class ApiStack(TiagosrStack):
             secrets={"PLACES_API_KEY": self._name("param", "places-api-key")},
         )
 
+        notes = self._list_app(
+            "Notes",
+            name="notes",
+            code=code,
+            env=env,
+            data=data,
+            table=data.notes_table,
+            description="/v1/notes: markdown notebooks, shared",
+        )
+
         certificate = acm.Certificate(
             self,
             "ApiCertificate",
@@ -234,6 +244,7 @@ class ApiStack(TiagosrStack):
             ("files", files),
             ("movies", movies),
             ("restaurants", restaurants),
+            ("notes", notes),
         )
         for app, fn in apps:
             integration = integrations.HttpLambdaIntegration(

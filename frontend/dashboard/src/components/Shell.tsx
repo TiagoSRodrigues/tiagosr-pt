@@ -3,6 +3,7 @@ import {
   Clapperboard,
   House,
   LogOut,
+  NotebookPen,
   Palette,
   ShieldCheck,
   UserRound,
@@ -30,6 +31,7 @@ export const NAV: NavItem[] = [
     icon: UtensilsCrossed,
     roles: ['admin', 'user', 'guest'],
   },
+  { to: '/notes', label: 'Notes', icon: NotebookPen, roles: ['admin', 'user', 'guest'] },
   { to: '/profile', label: 'Profile', icon: UserRound, roles: ['admin', 'user', 'guest'] },
   { to: '/admin', label: 'Admin', icon: ShieldCheck, roles: ['admin'] },
   { to: '/styleguide', label: 'Style guide', icon: Palette, roles: ['admin', 'user', 'guest'] },
@@ -91,6 +93,9 @@ export function Shell() {
       <main id="main" tabIndex={-1} className="mx-auto w-full max-w-5xl px-4 py-8 md:px-10">
         <Outlet />
       </main>
+      <footer className="mx-auto w-full max-w-5xl px-4 pb-8 text-body-sm text-on-surface-variant md:px-10">
+        tiagosr.pt {__APP_VERSION__}
+      </footer>
     </div>
   );
 }
