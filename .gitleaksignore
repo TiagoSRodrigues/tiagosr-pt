@@ -1,0 +1,7 @@
+# Known false positives: test idempotency keys that gitleaks reads as generic API keys.
+# The values have since been replaced with low-entropy ones; these entries cover the old
+# commits that a pull request scan still walks. Approved by Tiago, 2026-12-18.
+0eb91c61a7c7fac7b22176900d2d85811da21e39:backend/tests/test_lists.py:generic-api-key:213
+5630e8d43fbba7e748cd4901c6d44e83d347ca21:frontend/packages/api-client/test/client.test.ts:generic-api-key:23
+5630e8d43fbba7e748cd4901c6d44e83d347ca21:frontend/packages/api-client/test/client.test.ts:generic-api-key:29
+a35a09939ef5d730a3440cb43efc1b8f18817150:frontend/packages/api-client/test/client.test.ts:generic-api-key:83

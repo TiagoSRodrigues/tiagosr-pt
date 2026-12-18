@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -49,11 +50,30 @@ def _table() -> Table:
     return table(get_config().users_table)
 
 
-def get_user(user_id: str) -> UserProfile:
+def find_user(user_id: str) -> UserProfile | None:
     item = _table().get_item(Key={"userId": user_id}).get("Item")
-    if not item:
+    return UserProfile.model_validate(item) if item else None
+
+
+def get_user(user_id: str) -> UserProfile:
+    user = find_user(user_id)
+    if user is None:
         raise NotFound("No such user.")
-    return UserProfile.model_validate(item)
+    return user
+
+
+def get_users(user_ids: Iterable[str]) -> list[UserProfile]:
+    """Several profiles at once; unknown ids are skipped."""
+    keys = [{"userId": i} for i in dict.fromkeys(user_ids)]
+    found: list[UserProfile] = []
+    name = get_config().users_table
+    for start in range(0, len(keys), 100):
+        request: dict[str, Any] = {name: {"Keys": keys[start : start + 100]}}
+        while request:
+            result = _table().meta.client.batch_get_item(RequestItems=request)
+            found += [UserProfile.model_validate(i) for i in result["Responses"][name]]
+            request = result.get("UnprocessedKeys") or {}
+    return found
 
 
 def create_user(profile: UserProfile) -> bool:

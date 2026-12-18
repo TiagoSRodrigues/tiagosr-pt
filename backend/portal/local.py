@@ -15,6 +15,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 
 from .apps.admin.router import router as admin_router
+from .apps.files.router import router as files_router
 from .apps.me.router import router as me_router
 from .core.app import create_app
 from .core.config import get_config
@@ -58,4 +59,6 @@ def login(body: Login) -> dict[str, str]:
 if not get_config().is_local:
     raise RuntimeError("portal.local is for STAGE=local only")
 
-app = create_app([me_router, admin_router, local_router], title="tiagosr.pt API (local)")
+app = create_app(
+    [me_router, admin_router, files_router, local_router], title="tiagosr.pt API (local)"
+)

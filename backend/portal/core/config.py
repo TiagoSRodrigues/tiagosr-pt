@@ -46,3 +46,11 @@ def get_config() -> Config:
     if not config.is_local and config.local_jwt_secret:
         raise ValueError("LOCAL_JWT_SECRET must not be set outside local development")
     return config
+
+
+def app_setting(name: str) -> str:
+    """An app's own environment variable (its table, its bucket), set by the Api stack."""
+    value = os.environ.get(name)
+    if not value:
+        raise RuntimeError(f"{name} is not set")
+    return value

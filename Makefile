@@ -5,7 +5,7 @@ SYNTH_ACCOUNT ?= 123456789012
 
 # The local API: STAGE=local turns on mock sign-in (POST /local/login) and DynamoDB Local.
 LOCAL_API_ENV := STAGE=local LOCAL_JWT_SECRET=local-dev-only USERS_TABLE=users \
-	SETTINGS_TABLE=settings DYNAMODB_ENDPOINT=http://127.0.0.1:8001 AWS_REGION=eu-south-2 \
+	SETTINGS_TABLE=settings FILES_TABLE=files FILES_BUCKET=local-files DYNAMODB_ENDPOINT=http://127.0.0.1:8001 AWS_REGION=eu-south-2 \
 	AWS_ACCESS_KEY_ID=local AWS_SECRET_ACCESS_KEY=local
 
 .PHONY: help install dev db db-stop api make-admin tokens build fmt lint typecheck test e2e lighthouse synth check audit diff deploy publish bootstrap api-status cost

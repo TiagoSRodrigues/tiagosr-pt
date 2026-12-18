@@ -12,6 +12,9 @@ ENV = {
     "LOCAL_JWT_SECRET": SECRET,
     "USERS_TABLE": "users",
     "SETTINGS_TABLE": "settings",
+    "FILES_TABLE": "files",
+    "FILES_BUCKET": "test-files",
+    "THINGS_TABLE": "things",
     "AWS_REGION": "eu-south-2",
     "AWS_DEFAULT_REGION": "eu-south-2",
     "AWS_ACCESS_KEY_ID": "testing",
@@ -20,8 +23,10 @@ ENV = {
 
 
 def _clear_caches() -> None:
+    from portal.apps.files import router as files
     from portal.core import cognito, config, db
 
+    files.s3.cache_clear()
     config.get_config.cache_clear()
     db.dynamodb.cache_clear()
     cognito.client.cache_clear()
@@ -42,6 +47,12 @@ def aws(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     _clear_caches()
     with mock_aws():
         create_tables()
+        import boto3
+
+        boto3.client("s3", region_name="eu-south-2").create_bucket(
+            Bucket=ENV["FILES_BUCKET"],
+            CreateBucketConfiguration={"LocationConstraint": "eu-south-2"},
+        )
         yield
     _clear_caches()
 

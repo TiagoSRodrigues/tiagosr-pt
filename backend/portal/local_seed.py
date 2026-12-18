@@ -6,6 +6,7 @@ existing tables and people are left alone.
 
 from __future__ import annotations
 
+import os
 from typing import Any
 
 from .core import users
@@ -32,10 +33,17 @@ def create_tables() -> None:
     config = get_config()
     client = dynamodb().meta.client
     existing = set(client.list_tables()["TableNames"])
-    for name, schema in (
+    tables = [
         (config.users_table, _key_schema("userId")),
         (config.settings_table, _key_schema("scope", "key")),
-    ):
+    ]
+    # App tables (FILES_TABLE, and one per list app) all use pk/sk.
+    tables += [
+        (value, _key_schema("pk", "sk"))
+        for name, value in sorted(os.environ.items())
+        if name.endswith("_TABLE") and name not in ("USERS_TABLE", "SETTINGS_TABLE") and value
+    ]
+    for name, schema in tables:
         if name not in existing:
             client.create_table(TableName=name, BillingMode="PAY_PER_REQUEST", **schema)
 

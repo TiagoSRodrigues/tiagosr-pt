@@ -45,7 +45,7 @@ def _actions(statements: list[dict[str, Any]]) -> set[str]:
 
 def test_tables_are_on_demand_recoverable_and_retained(templates: dict[str, Template]) -> None:
     tables = templates["Data"].find_resources("AWS::DynamoDB::GlobalTable")
-    assert len(tables) == 2
+    assert len(tables) == 3
     for table in tables.values():
         assert table["DeletionPolicy"] == "Retain"
         props = table["Properties"]
@@ -167,6 +167,8 @@ def test_every_route_needs_a_cognito_token(templates: dict[str, Template]) -> No
         "ANY /v1/me/{proxy+}",
         "ANY /v1/admin",
         "ANY /v1/admin/{proxy+}",
+        "ANY /v1/files",
+        "ANY /v1/files/{proxy+}",
     }
     for route in routes.values():
         assert route["Properties"]["AuthorizationType"] == "JWT"
@@ -205,3 +207,24 @@ def test_only_the_admin_function_can_change_roles(templates: dict[str, Template]
     for statement in cognito:  # scoped to the one user pool, never a wildcard
         assert "UserPool" in str(statement["Resource"])
         assert "*" not in str(statement["Resource"])
+
+
+def test_app_tables_expire_counters(templates: dict[str, Template]) -> None:
+    tables = templates["Data"].find_resources("AWS::DynamoDB::GlobalTable").values()
+    files = [t for t in tables if t["Properties"]["TableName"].endswith("_db_files")]
+    assert len(files) == 1
+    props = files[0]["Properties"]
+    assert [k["AttributeName"] for k in props["KeySchema"]] == ["pk", "sk"]
+    assert props["TimeToLiveSpecification"] == {"AttributeName": "expiresAt", "Enabled": True}
+
+
+def test_files_function_reaches_only_user_folders(templates: dict[str, Template]) -> None:
+    api = templates["Api"]
+    statements = _statements(api, resource_name(ACCOUNT, "eu-south-2", "iam", "fn-api-files"))
+    s3 = [s for s in statements if "s3:" in str(s["Action"])]
+    assert _actions(s3) == {"s3:PutObject", "s3:GetObject"}
+    assert all("/users/*" in str(s["Resource"]) for s in s3)
+    assert not any(
+        "s3:" in str(s["Action"])
+        for s in _statements(api, resource_name(ACCOUNT, "eu-south-2", "iam", "fn-api-me"))
+    )

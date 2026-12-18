@@ -1,4 +1,4 @@
-"""Data that outlives every deploy: the users and settings tables and the files bucket.
+"""Data that outlives every deploy: users, settings and app tables, and the files bucket.
 
 Tables and the bucket are retained when the stack is deleted, have point-in-time recovery
 or versioning, and use AWS-owned encryption keys (no KMS cost). Each app adds its own table
@@ -41,6 +41,9 @@ class DataStack(TiagosrStack):
             description="Portal configuration edited on the admin page",
         )
 
+        # App tables: one per app, keys pk/sk, items may expire through expiresAt.
+        self.files_table = self.app_table("FilesTable", "files")
+
         self.files_bucket = s3.Bucket(
             self,
             "FilesBucket",
@@ -81,6 +84,18 @@ class DataStack(TiagosrStack):
         CfnOutput(self, "SettingsTableName", value=self.settings_table.table_name)
         CfnOutput(self, "FilesBucketName", value=self.files_bucket.bucket_name)
 
+    def app_table(self, construct_id: str, name: str) -> dynamodb.TableV2:
+        """A table for one app (``files``, ``movies``, ...): generic ``pk``/``sk`` keys, as
+        the lists core expects, and TTL on ``expiresAt`` for rate counters and retries."""
+        return self._table(
+            construct_id,
+            name,
+            partition_key="pk",
+            sort_key="sk",
+            description=f"The {name} app",
+            time_to_live_attribute="expiresAt",
+        )
+
     def _table(
         self,
         construct_id: str,
@@ -89,6 +104,7 @@ class DataStack(TiagosrStack):
         partition_key: str,
         sort_key: str | None = None,
         description: str,
+        time_to_live_attribute: str | None = None,
     ) -> dynamodb.TableV2:
         string = dynamodb.AttributeType.STRING
         table = dynamodb.TableV2(
@@ -102,6 +118,7 @@ class DataStack(TiagosrStack):
                 point_in_time_recovery_enabled=True
             ),
             deletion_protection=self.settings.env == "prod",
+            time_to_live_attribute=time_to_live_attribute,
             removal_policy=RemovalPolicy.RETAIN,
         )
         table.node.add_metadata("description", description)
