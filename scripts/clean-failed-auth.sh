@@ -48,10 +48,11 @@ for pool in $pools; do
     aws cognito-idp delete-user-pool-domain --region "$region" --user-pool-id "$pool" \
       --domain "$domain"
   done
-  # Only deletion protection is set here: update-user-pool resets everything it is not
-  # given, which does not matter for a pool deleted on the next line.
+  # update-user-pool resets everything it is not given, which does not matter for a pool
+  # deleted on the next line, except that it refuses to drop e-mail auto-verification while
+  # e-mail changes still require verification, so that one is passed again.
   aws cognito-idp update-user-pool --region "$region" --user-pool-id "$pool" \
-    --deletion-protection INACTIVE
+    --deletion-protection INACTIVE --auto-verified-attributes email
   aws cognito-idp delete-user-pool --region "$region" --user-pool-id "$pool"
   log "deleted user pool $pool"
 done
