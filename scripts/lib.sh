@@ -5,6 +5,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export PRIMARY_REGION="eu-south-2"
 export GLOBAL_REGION="us-east-1"
+export DOMAIN="tiagosr.pt"
 export CDK_DISABLE_CLI_TELEMETRY=1
 
 log() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
@@ -68,6 +69,24 @@ user_pool_id() {
     --query "UserPools[?Name=='$name'].Id | [0]" --output text)
   [[ -n "$id" && "$id" != "None" ]] || die "user pool $name not found: deploy the Auth stack first"
   printf '%s' "$id"
+}
+
+# Prints the status of a CloudFormation stack, or NONE if it does not exist.
+stack_status() {
+  aws cloudformation describe-stacks --region "$2" --stack-name "$1" \
+    --query "Stacks[0].StackStatus" --output text 2>/dev/null || printf 'NONE'
+}
+
+# Fails unless the apex domain resolves. Cognito refuses a custom sign-in domain
+# (auth.tiagosr.pt) with a bare "Invalid request" until its parent has an A record.
+require_apex_dns() {
+  local rc=0
+  curl -s -o /dev/null --max-time 15 "https://$DOMAIN" || rc=$?
+  if [[ $rc -eq 6 ]]; then
+    die "$DOMAIN does not resolve yet, and the Auth stack needs it. Deploy Web, add the \
+Cloudflare records of docs/runbooks/first-deploy.md step 4, wait until https://$DOMAIN \
+opens, then deploy again."
+  fi
 }
 
 cdk() {

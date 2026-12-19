@@ -88,6 +88,18 @@ Cloudflare records, all **DNS only** (grey cloud):
 The Api deploy waits for its certificate, like step 3: add the validation record while it
 waits.
 
+### If the Auth deploy fails
+
+`CREATE_FAILED AWS::Cognito::UserPoolDomain ... Invalid request provided` almost always
+means `tiagosr.pt` did not resolve yet (step 4 records missing or not propagated).
+`scripts/deploy.sh` now checks this before a first Auth deploy. To recover:
+
+1. Make sure `https://tiagosr.pt` opens (add the step 4 records if needed).
+2. `scripts/clean-failed-auth.sh`: deletes the stack left in `ROLLBACK_COMPLETE` (turning
+   termination protection off first) and the empty user pool the rollback kept (it has
+   `RETAIN`). It asks before each delete and never touches a pool with users.
+3. `scripts/deploy.sh Auth`, then carry on with Api.
+
 Then sign up on the dashboard (or, until Phase 2c, on the Managed Login page:
 `https://auth.tiagosr.pt/signup?client_id=<DashboardClientId>&response_type=code&redirect_uri=https://app.tiagosr.pt/auth/callback`)
 and make yourself admin:
